@@ -38,6 +38,7 @@ export default function App() {
   const [customerEmail, setCustomerEmail] = useState('');
   const [customerCountry, setCustomerCountry] = useState('');
   const [customerNotes, setCustomerNotes] = useState('');
+  const [website, setWebsite] = useState('');
   const [selectedNodeId, setSelectedNodeId] = useState('split');
   const [selectedBranchId, setSelectedBranchId] = useState('left-branch');
 
@@ -159,6 +160,7 @@ export default function App() {
     const inquiry = {
       schema: 'uranus-wheel-inquiry',
       schemaVersion: '1.0.0',
+      website,
       customer: { name: customerName.trim(), company: companyName.trim(), email: customerEmail.trim(), country: customerCountry.trim(), notes: customerNotes.trim() },
       wheelDesign: design,
       engineeringSummary: { diameterInches: design.diameterInches, widthInches: design.widthInches, offsetMm: design.offsetMm, pcdMm: design.pcdMm, centerBoreMm: design.centerBoreMm, boltHoleCount: design.boltHoleCount, boltHoleDiameterMm: design.boltHoleDiameterMm, finish: design.finish },
@@ -441,7 +443,8 @@ export default function App() {
           <div className="inspection-tools">
             <button className={sectionMode ? 'active' : ''} onClick={() => setSectionMode((value) => !value)}>SECTION CUT</button>
             <button className={showDimensions ? 'active' : ''} onClick={() => setShowDimensions((value) => !value)}>DIMENSIONS</button>
-            <button onClick={exportDesignJson}>EXPORT JSON</button>\n            <button onClick={exportEngineeringReport}>REPORT</button>\n            <button onClick={exportPreviewStl}>STL PREVIEW</button>
+            <button onClick={exportDesignJson}>EXPORT JSON</button>
+            <button onClick={exportEngineeringReport}>REPORT</button>\n            <button onClick={exportPreviewStl}>STL PREVIEW</button>
             <label><input type="checkbox" checked={showBarrel} onChange={(event) => setShowBarrel(event.target.checked)}/> BARREL</label>
             <label><input type="checkbox" checked={showFace} onChange={(event) => setShowFace(event.target.checked)}/> FACE</label>
             <label><input type="checkbox" checked={showRear} onChange={(event) => setShowRear(event.target.checked)}/> REAR</label>
@@ -496,6 +499,7 @@ export default function App() {
           <div className="quote-dialog-head"><div><span>04 / CUSTOMER CONFIGURATION</span><h2 id="quote-title">Prepare your inquiry.</h2></div><button type="button" onClick={() => setQuoteOpen(false)} aria-label="Close inquiry form">×</button></div>
           <p className="quote-intro">Submit your current wheel specification to the URANUS inquiry system. A reference number will appear after the server confirms storage.</p>
           <form onSubmit={exportInquiryPackage}>
+            <label className="quote-honeypot" aria-hidden="true">WEBSITE<input tabIndex={-1} autoComplete="off" value={website} onChange={(event) => setWebsite(event.target.value)} /></label>
             <label>CONTACT NAME<input required value={customerName} onChange={(event) => setCustomerName(event.target.value)} autoComplete="name" /></label>
             <label>COMPANY<input value={companyName} onChange={(event) => setCompanyName(event.target.value)} autoComplete="organization" /></label>
             <label>BUSINESS EMAIL<input required type="email" value={customerEmail} onChange={(event) => setCustomerEmail(event.target.value)} autoComplete="email" /></label>

@@ -29,3 +29,10 @@
 .brake-clearance-readout{display:flex;flex-direction:column;gap:6px;margin-top:16px;padding:12px;background:#eeefed;font:8px 'DM Mono',monospace;letter-spacing:.06em;color:#777}.brake-clearance-readout b{font:600 18px Manrope;color:#202326;letter-spacing:0}.brake-clearance-readout small{font-size:8px;color:#8a6652}
 
 .barrel-profile-note{font-size:9px;line-height:1.7;color:#8b8f90}
+
+.inspection-tools{position:absolute;z-index:3;top:66px;right:30px;display:flex;align-items:center;gap:9px;padding:9px 11px;background:#f7f8f7dd;border:1px solid #d4d7d6;font:8px 'DM Mono',monospace;color:#656b6d}
+.inspection-tools button{height:27px;padding:0 10px;border:1px solid #c9cdcc;background:#fff;color:#555;font:8px 'DM Mono',monospace;cursor:pointer}
+.inspection-tools button.active{background:#25292b;color:#fff;border-color:#25292b}
+.inspection-tools label{display:flex;align-items:center;gap:4px;white-space:nowrap;cursor:pointer}
+.inspection-tools input{accent-color:#25292b;margin:0}
+@media(max-width:620px){.inspection-tools{top:104px;left:15px;right:15px;justify-content:space-between;gap:5px;padding:7px}.inspection-tools label{font-size:7px}.inspection-tools button{font-size:7px;padding:0 6px}}

@@ -23,6 +23,11 @@ export default function App() {
   const [design, setDesign] = useState<WheelDesign>(splitFiveSpokeDefault);
   const [activeTab, setActiveTab] = useState('Design');
   const [view, setView] = useState('3D');
+  const [sectionMode, setSectionMode] = useState(false);
+  const [showBarrel, setShowBarrel] = useState(true);
+  const [showFace, setShowFace] = useState(true);
+  const [showRear, setShowRear] = useState(true);
+  const [showBrake, setShowBrake] = useState(true);
   const [selectedNodeId, setSelectedNodeId] = useState('split');
   const [selectedBranchId, setSelectedBranchId] = useState('left-branch');
 
@@ -275,7 +280,7 @@ export default function App() {
 
         <section className="viewport">
           <div className="viewport-top"><div><span className="live-dot"/> LIVE PARAMETRIC PREVIEW</div><div className="view-switch">{['3D', 'FRONT', 'REAR', 'SIDE'].map((mode) => <button key={mode} className={view === mode ? 'active' : ''} onClick={() => setView(mode)}>{mode}</button>)}</div></div>
-          <Canvas key={view} camera={{ position: cameraPosition, fov: 36 }} shadows>
+          <Canvas key={view} camera={{ position: cameraPosition, fov: 36 }} shadows gl={{ localClippingEnabled: true }}>
             <color attach="background" args={['#e9eaeb']}/>
             <ambientLight intensity={1.2}/>
             <directionalLight position={[4, 6, 5]} intensity={2.1} castShadow/>
@@ -284,12 +289,24 @@ export default function App() {
               design={design}
               selectedNodeId={selectedNodeId}
               onNodeMove={(point) => setDesign((current) => updateNodePoint(current, selectedNodeId, point))}
+              sectionMode={sectionMode}
+              showBarrel={showBarrel}
+              showFace={showFace}
+              showRear={showRear}
+              showBrake={showBrake}
             />
             <Environment preset="studio"/>
             <ContactShadows position={[0, -1.2, 0]} opacity={0.22} scale={5} blur={2.5}/>
             <OrbitControls enablePan={false} minDistance={2.5} maxDistance={8}/>
           </Canvas>
-          <div className="viewport-bottom"><span>DRAG TO ROTATE</span><span>SCROLL TO ZOOM</span><span>MODEL / SPLIT-5 · BARREL PROFILE</span></div>
+          <div className="inspection-tools">
+            <button className={sectionMode ? 'active' : ''} onClick={() => setSectionMode((value) => !value)}>SECTION CUT</button>
+            <label><input type="checkbox" checked={showBarrel} onChange={(event) => setShowBarrel(event.target.checked)}/> BARREL</label>
+            <label><input type="checkbox" checked={showFace} onChange={(event) => setShowFace(event.target.checked)}/> FACE</label>
+            <label><input type="checkbox" checked={showRear} onChange={(event) => setShowRear(event.target.checked)}/> REAR</label>
+            <label><input type="checkbox" checked={showBrake} onChange={(event) => setShowBrake(event.target.checked)}/> BRAKES</label>
+          </div>
+          <div className="viewport-bottom"><span>DRAG TO ROTATE</span><span>SCROLL TO ZOOM</span><span>MODEL / SPLIT-5 · SECTION INSPECTION</span></div>
           <div className="view-caption"><b>01</b><span>FORGED ALUMINIUM<br/><small>PARAMETRIC MONOBLOCK</small></span></div>
         </section>
       </section>

@@ -366,3 +366,38 @@ export function createCaliperEnvelopeGeometry(design: WheelDesign): THREE.BoxGeo
   geometry.translate(discRadius + radialDepth * 0.42, 0, -design.faceDepth * 0.1 - design.mountingPadDepth - 0.055);
   return geometry;
 }
+
+/** Preview-only revolved barrel section. Axial dimensions are scaled against nominal wheel width. */
+export function createBarrelProfileGeometry(design: WheelDesign): THREE.LatheGeometry {
+  const axialLength = (design.widthInches / design.diameterInches) * 0.34;
+  const widthMm = design.widthInches * 25.4;
+  const axial = (valueMm: number) => valueMm / widthMm * axialLength;
+  const radial = (valueMm: number) => valueMm / (design.diameterInches * 25.4) * design.outerRadius * 2;
+  const half = axialLength / 2;
+  const outer = design.outerRadius * 0.96;
+  const wall = radial(design.barrelWallThicknessMm);
+  const flange = radial(8);
+  const drop = radial(design.dropCenterDepthMm);
+  const dropHalf = Math.min(half - axial(8), axial(design.dropCenterWidthMm) / 2);
+  const outerLip = axial(design.outerLipDepthMm);
+  const innerLip = axial(design.innerLipDepthMm);
+  const profile = [
+    new THREE.Vector2(outer - wall, -half),
+    new THREE.Vector2(outer, -half),
+    new THREE.Vector2(outer, -half + outerLip * 0.35),
+    new THREE.Vector2(outer - flange, -half + outerLip),
+    new THREE.Vector2(outer - flange, -dropHalf),
+    new THREE.Vector2(outer - drop, -dropHalf),
+    new THREE.Vector2(outer - drop, dropHalf),
+    new THREE.Vector2(outer - flange, dropHalf),
+    new THREE.Vector2(outer - flange, half - innerLip),
+    new THREE.Vector2(outer, half - innerLip * 0.35),
+    new THREE.Vector2(outer, half),
+    new THREE.Vector2(outer - wall, half),
+    new THREE.Vector2(outer - wall, -half),
+  ];
+  const geometry = new THREE.LatheGeometry(profile, 128);
+  geometry.rotateX(Math.PI / 2);
+  geometry.computeVertexNormals();
+  return geometry;
+}

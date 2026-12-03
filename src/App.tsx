@@ -30,6 +30,12 @@ export default function App() {
   const [showRear, setShowRear] = useState(true);
   const [showBrake, setShowBrake] = useState(true);
   const [showDimensions, setShowDimensions] = useState(true);
+  const [quoteOpen, setQuoteOpen] = useState(false);
+  const [customerName, setCustomerName] = useState('');
+  const [companyName, setCompanyName] = useState('');
+  const [customerEmail, setCustomerEmail] = useState('');
+  const [customerCountry, setCustomerCountry] = useState('');
+  const [customerNotes, setCustomerNotes] = useState('');
   const [selectedNodeId, setSelectedNodeId] = useState('split');
   const [selectedBranchId, setSelectedBranchId] = useState('left-branch');
 
@@ -141,6 +147,45 @@ export default function App() {
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
+  };
+
+  const exportInquiryPackage = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const inquiry = {
+      schema: 'uranus-wheel-inquiry',
+      schemaVersion: '1.0.0',
+      createdAt: new Date().toISOString(),
+      customer: {
+        name: customerName.trim(),
+        company: companyName.trim(),
+        email: customerEmail.trim(),
+        country: customerCountry.trim(),
+        notes: customerNotes.trim(),
+      },
+      wheelDesign: design,
+      engineeringSummary: {
+        diameterInches: design.diameterInches,
+        widthInches: design.widthInches,
+        offsetMm: design.offsetMm,
+        pcdMm: design.pcdMm,
+        centerBoreMm: design.centerBoreMm,
+        boltHoleCount: design.boltHoleCount,
+        boltHoleDiameterMm: design.boltHoleDiameterMm,
+        finish: design.finish,
+      },
+      previewDiagnostics: { parameterErrors: geometryErrors, geometryIssues },
+      submissionStatus: 'customer-generated-local-package-not-transmitted',
+    };
+    const blob = new Blob([JSON.stringify(inquiry, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `uranus-inquiry-${design.id}-${Date.now()}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    setQuoteOpen(false);
   };
 
   const exportPreviewStl = () => {
@@ -458,7 +503,23 @@ export default function App() {
           <div className="view-caption"><b>01</b><span>FORGED ALUMINIUM<br/><small>PARAMETRIC MONOBLOCK</small></span></div>
         </section>
       </section>
-      <footer className="bottom-bar"><div><span className="status-dot"/> DESIGN SESSION <b>LOCAL PREVIEW</b></div><div className="spec-summary"><span>{design.diameterInches}" × {design.widthInches.toFixed(1)}J</span><span>ET {design.offsetMm > 0 ? '+' : ''}{design.offsetMm}</span><span>{design.spokeCount} SPOKES</span><span>MONOBLOCK</span></div><button onClick={() => alert('Quote workflow will be implemented after geometry validation.')}>CONTINUE <span>→</span></button></footer>
+      <footer className="bottom-bar"><div><span className="status-dot"/> DESIGN SESSION <b>LOCAL PREVIEW</b></div><div className="spec-summary"><span>{design.diameterInches}" × {design.widthInches.toFixed(1)}J</span><span>ET {design.offsetMm > 0 ? '+' : ''}{design.offsetMm}</span><span>{design.spokeCount} SPOKES</span><span>MONOBLOCK</span></div><button onClick={() => setQuoteOpen(true)}>CONTINUE <span>→</span></button></footer>
+      {quoteOpen && <div className="quote-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setQuoteOpen(false); }}>
+        <section className="quote-dialog" role="dialog" aria-modal="true" aria-labelledby="quote-title">
+          <div className="quote-dialog-head"><div><span>04 / CUSTOMER CONFIGURATION</span><h2 id="quote-title">Prepare your inquiry.</h2></div><button type="button" onClick={() => setQuoteOpen(false)} aria-label="Close inquiry form">×</button></div>
+          <p className="quote-intro">Your current wheel specification will be attached to a customer inquiry package.</p>
+          <form onSubmit={exportInquiryPackage}>
+            <label>CONTACT NAME<input required value={customerName} onChange={(event) => setCustomerName(event.target.value)} autoComplete="name" /></label>
+            <label>COMPANY<input value={companyName} onChange={(event) => setCompanyName(event.target.value)} autoComplete="organization" /></label>
+            <label>BUSINESS EMAIL<input required type="email" value={customerEmail} onChange={(event) => setCustomerEmail(event.target.value)} autoComplete="email" /></label>
+            <label>COUNTRY / REGION<input required value={customerCountry} onChange={(event) => setCustomerCountry(event.target.value)} autoComplete="country-name" /></label>
+            <label>PROJECT NOTES<textarea rows={3} value={customerNotes} onChange={(event) => setCustomerNotes(event.target.value)} placeholder="Vehicle, quantity, target delivery, or other requirements"/></label>
+            <div className="quote-spec"><b>{design.name}</b><span>{design.diameterInches}" × {design.widthInches.toFixed(1)}J · ET {design.offsetMm > 0 ? '+' : ''}{design.offsetMm} · PCD {design.pcdMm} · {design.boltHoleCount} holes</span></div>
+            <p className="quote-disclaimer">This action downloads an inquiry package to your device. It does not transmit the request to URANUS. Online submission and CRM delivery require a connected backend service.</p>
+            <div className="quote-actions"><button type="button" onClick={() => setQuoteOpen(false)}>CANCEL</button><button type="submit">GENERATE INQUIRY PACKAGE <span>→</span></button></div>
+          </form>
+        </section>
+      </div>}
     </main>
   );
 }

@@ -79,6 +79,10 @@ export function validateWheelDesign(design: WheelDesign): string[] {
     if (!Number.isFinite(node.width) || node.width < 0.025 || node.width > 0.3) {
       errors.push(`Node ${node.id} has an invalid width`);
     }
+    if (node.handle && (
+      !Number.isFinite(node.handle.x) || !Number.isFinite(node.handle.y) ||
+      Math.abs(node.handle.x) > 0.3 || Math.abs(node.handle.y) > 0.3
+    )) errors.push(`Node ${node.id} has an invalid curve handle`);
   }
 
   for (const branch of design.branches) {

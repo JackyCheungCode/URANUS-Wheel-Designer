@@ -23,6 +23,12 @@ export type WheelDesign = {
   edgeRadius: number;
   rearReliefDepth: number;
   rearRibWidth: number;
+  pcdMm: number;
+  centerBoreMm: number;
+  boltHoleCount: number;
+  boltHoleDiameterMm: number;
+  mountingPadRadius: number;
+  mountingPadDepth: number;
   outerRadius: number;
   innerRadius: number;
   hubRadius: number;
@@ -42,6 +48,12 @@ export const splitFiveSpokeDefault: WheelDesign = {
   edgeRadius: 0.012,
   rearReliefDepth: 0.018,
   rearRibWidth: 0.18,
+  pcdMm: 114.3,
+  centerBoreMm: 66.6,
+  boltHoleCount: 5,
+  boltHoleDiameterMm: 14,
+  mountingPadRadius: 0.36,
+  mountingPadDepth: 0.055,
   outerRadius: 1,
   innerRadius: 0.48,
   hubRadius: 0.22,
@@ -69,6 +81,12 @@ export function clampDesign(design: WheelDesign): WheelDesign {
     edgeRadius: Math.min(0.035, Math.max(0.002, Math.min(design.edgeRadius, design.spokeThickness * 0.24))),
     rearReliefDepth: Math.min(0.045, Math.max(0.006, design.rearReliefDepth)),
     rearRibWidth: Math.min(0.3, Math.max(0.08, design.rearRibWidth)),
+    pcdMm: Math.min(150, Math.max(98, design.pcdMm)),
+    centerBoreMm: Math.min(90, Math.max(50, design.centerBoreMm)),
+    boltHoleCount: Math.min(8, Math.max(4, Math.round(design.boltHoleCount))),
+    boltHoleDiameterMm: Math.min(18, Math.max(10, design.boltHoleDiameterMm)),
+    mountingPadRadius: Math.min(0.46, Math.max(0.28, design.mountingPadRadius)),
+    mountingPadDepth: Math.min(0.09, Math.max(0.025, design.mountingPadDepth)),
     outerRadius: Math.min(1.2, Math.max(0.8, design.outerRadius)),
     innerRadius: Math.min(0.7, Math.max(0.3, design.innerRadius)),
     hubRadius: Math.min(0.32, Math.max(0.14, design.hubRadius)),
@@ -83,6 +101,13 @@ export function validateWheelDesign(design: WheelDesign): string[] {
   if (design.edgeRadius > design.spokeThickness * 0.25) errors.push('Edge radius must not exceed 25% of spoke thickness');
   if (!Number.isFinite(design.rearReliefDepth) || design.rearReliefDepth < 0.006 || design.rearReliefDepth > 0.045) errors.push('Rear relief depth is outside the preview range');
   if (!Number.isFinite(design.rearRibWidth) || design.rearRibWidth < 0.08 || design.rearRibWidth > 0.3) errors.push('Rear rib width is outside the preview range');
+  if (!Number.isFinite(design.pcdMm) || design.pcdMm < 98 || design.pcdMm > 150) errors.push('PCD is outside the supported configuration range');
+  if (!Number.isFinite(design.centerBoreMm) || design.centerBoreMm < 50 || design.centerBoreMm > 90) errors.push('Center bore is outside the supported configuration range');
+  if (design.centerBoreMm >= design.pcdMm) errors.push('Center bore must be smaller than PCD');
+  if (!Number.isInteger(design.boltHoleCount) || design.boltHoleCount < 4 || design.boltHoleCount > 8) errors.push('Bolt hole count must be between 4 and 8');
+  if (!Number.isFinite(design.boltHoleDiameterMm) || design.boltHoleDiameterMm < 10 || design.boltHoleDiameterMm > 18) errors.push('Bolt hole diameter is outside the preview range');
+  if (!Number.isFinite(design.mountingPadRadius) || design.mountingPadRadius < 0.28 || design.mountingPadRadius > 0.46) errors.push('Mounting pad radius is outside the preview range');
+  if (!Number.isFinite(design.mountingPadDepth) || design.mountingPadDepth < 0.025 || design.mountingPadDepth > 0.09) errors.push('Mounting pad depth is outside the preview range');
 
   for (const node of design.nodes) {
     if (nodeIds.has(node.id)) errors.push(`Duplicate node ID: ${node.id}`);

@@ -3,8 +3,10 @@ import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import type { WheelDesign, Vec2 } from '../model/wheelSchema';
 import {
+  createHubFlangeGeometry,
   createInnerLipGeometry,
   createSpokeGeometries,
+  createSpokeJunctions,
   createWheelRimGeometry,
 } from '../model/spokeGeometry';
 
@@ -18,6 +20,8 @@ export default function ParametricWheel({ design, selectedNodeId, onNodeMove }: 
   const spokeGeometries = useMemo(() => createSpokeGeometries(design), [design]);
   const rimGeometry = useMemo(() => createWheelRimGeometry(design), [design.outerRadius]);
   const lipGeometry = useMemo(() => createInnerLipGeometry(design), [design.innerRadius, design.outerRadius]);
+  const junctions = useMemo(() => createSpokeJunctions(design), [design]);
+  const hubFlange = useMemo(() => createHubFlangeGeometry(design), [design.hubRadius, design.faceDepth]);
   const metal = useMemo(() => new THREE.MeshStandardMaterial({
     color: design.finish, metalness: 0.9, roughness: 0.22,
   }), [design.finish]);
@@ -28,9 +32,9 @@ export default function ParametricWheel({ design, selectedNodeId, onNodeMove }: 
   const selectedNode = design.nodes.find((node) => node.id === selectedNodeId);
 
   const resources = useMemo(() => ({
-    geometries: [...spokeGeometries, rimGeometry, lipGeometry],
+    geometries: [...spokeGeometries, rimGeometry, lipGeometry, hubFlange, ...junctions.map((item) => item.geometry)],
     materials: [metal, barrel],
-  }), [spokeGeometries, rimGeometry, lipGeometry, metal, barrel]);
+  }), [spokeGeometries, rimGeometry, lipGeometry, hubFlange, junctions, metal, barrel]);
   const resourcesRef = useRef(resources);
   const mountedRef = useRef(false);
 
@@ -62,6 +66,17 @@ export default function ParametricWheel({ design, selectedNodeId, onNodeMove }: 
       </mesh>
       <mesh geometry={rimGeometry} material={metal} castShadow />
       <mesh geometry={lipGeometry} material={metal} castShadow />
+      <mesh geometry={hubFlange} material={metal} castShadow receiveShadow />
+      {junctions.map((junction) => (
+        <mesh
+          key={junction.id}
+          geometry={junction.geometry}
+          position={junction.position}
+          material={metal}
+          castShadow
+          receiveShadow
+        />
+      ))}
       {Array.from({ length: design.spokeCount }, (_, index) => (
         <group key={index} rotation={[0, 0, (index / design.spokeCount) * Math.PI * 2]}>
           {spokeGeometries.map((geometry, branchIndex) => (

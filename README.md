@@ -19,11 +19,12 @@ Independent web application for parametric forged-wheel design. This repository 
 - Split 5-Spoke preset represented by a shared junction and two rim branches.
 - Geometry generation from branch polylines using bevelled Three.js extrusion meshes.
 - Live controls for diameter, repeated spoke-sector count, face depth, node X/Y coordinates and material color.
+- Direct 3D translation gizmo for the selected spoke node, synchronized with the design graph.
 - Front and side camera presets, orbit rotation and zoom.
 
 ## Current limitations / next implementation
 
-- The current node editor moves the selected node through numeric sliders; direct viewport gizmo/drag editing is not yet implemented.
+- The selected node can be translated directly in the 3D viewport with a constrained transform gizmo or adjusted precisely with numeric sliders.
 - Branch width is currently averaged along each branch; per-node variable-width interpolation is a follow-up.
 - Add validation for self-intersection, spoke-to-rim clearance, minimum section thickness and manufacturability.
 - Add undo/redo, project persistence, export and quote workflow.

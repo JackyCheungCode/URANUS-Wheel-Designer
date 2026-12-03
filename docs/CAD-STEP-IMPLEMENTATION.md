@@ -73,3 +73,19 @@ Replicad and its OpenCascade.js package are distributed under LGPL-2.1-only acco
 3. Convert spoke branch curves into closed CAD profiles, extrude/loft them, and fuse them to the hub and barrel with explicit boolean-failure handling.
 4. Add specified seat/chamfer geometry, then validate solid topology, volume, bounding dimensions and hole measurements.
 5. Run browser WASM tests and reopen STEP in an independent CAD application. CI build success alone is not runtime validation.
+
+
+### Implemented: revolved barrel-section STEP prototype
+
+- Added a separate `STEP · BARREL PROTOTYPE` action and worker request. The barrel is built from a closed radial/axial sketch using Replicad `Sketcher`, then revolved around the wheel axis into an OpenCascade B-rep.
+- Physical mapping used by this prototype: nominal diameter × 25.4 defines the outside diameter; width in inches × 25.4 defines axial width; `barrelWallThicknessMm`, `outerLipDepthMm`, `innerLipDepthMm`, `dropCenterWidthMm`, and `dropCenterDepthMm` define the section.
+- The worker rejects invalid or overlapping section dimensions. Before STEP export it requires exactly one solid and checks the bounding box against nominal diameter and width with a 0.05 mm tolerance.
+- This is an internally consistent parametric prototype section, **not** a standards-certified J-profile, bead-seat profile, pressure/impact design, or complete wheel. The nominal diameter is being used as the prototype's outside-diameter reference; a manufacturing specification must separately define bead-seat diameter and full rim contour.
+
+### CAD prototype status
+
+The editor can currently export two separate STEP prototypes:
+- Mounting interface: pad, centre bore, and PCD bolt holes created by B-rep extrusion and boolean cuts. Pad thickness remains provisional at 12 mm.
+- Barrel: revolved single-solid B-rep with topology-count and bounding-box checks.
+
+Neither file is a complete wheel. The next gate is to define the physical face/hub datum and spoke thickness in millimetres, then build branch profiles and fuse them into the barrel and mounting interface. A successful CI build does not yet prove browser WASM execution or independent CAD application import.

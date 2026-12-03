@@ -295,3 +295,46 @@ export function createMountingPadGeometry(design: WheelDesign): THREE.ExtrudeGeo
   geometry.computeVertexNormals();
   return geometry;
 }
+
+export function createBoltSeatGeometries(design: WheelDesign): THREE.LatheGeometry[] {
+  const scale = design.outerRadius / (design.diameterInches * 25.4);
+  const pitchRadius = design.pcdMm * scale / 2;
+  const holeRadius = design.boltHoleDiameterMm * scale / 2;
+  const seatDepth = design.boltSeatDepth * scale;
+  const seatOuter = holeRadius + seatDepth * 1.65;
+  const padBackZ = -design.faceDepth * 0.1 - design.mountingPadDepth - design.rearReliefDepth * 0.25;
+  return Array.from({ length: design.boltHoleCount }, (_, index) => {
+    const innerTop = design.boltSeatType === 'conical'
+      ? holeRadius + seatDepth * 0.18
+      : holeRadius + seatDepth * 0.38;
+    const profile = design.boltSeatType === 'conical'
+      ? [
+          new THREE.Vector2(holeRadius, 0),
+          new THREE.Vector2(seatOuter, 0),
+          new THREE.Vector2(seatOuter * 0.94, seatDepth),
+          new THREE.Vector2(innerTop, seatDepth),
+        ]
+      : [
+          new THREE.Vector2(holeRadius, 0),
+          new THREE.Vector2(seatOuter, 0),
+          new THREE.Vector2(seatOuter * 0.92, seatDepth * 0.35),
+          new THREE.Vector2(innerTop, seatDepth),
+        ];
+    const geometry = new THREE.LatheGeometry(profile, 40);
+    geometry.rotateX(Math.PI / 2);
+    const angle = (index / design.boltHoleCount) * Math.PI * 2;
+    geometry.translate(Math.cos(angle) * pitchRadius, Math.sin(angle) * pitchRadius, padBackZ + 0.0005);
+    geometry.computeVertexNormals();
+    return geometry;
+  });
+}
+
+export function createCenterBoreChamferGeometry(design: WheelDesign): THREE.TorusGeometry {
+  const scale = design.outerRadius / (design.diameterInches * 25.4);
+  const boreRadius = design.centerBoreMm * scale / 2;
+  const chamferRadius = design.centerBoreChamferMm * scale;
+  const geometry = new THREE.TorusGeometry(boreRadius + chamferRadius * 0.28, Math.max(0.0015, chamferRadius * 0.18), 10, 64);
+  geometry.rotateX(Math.PI / 2);
+  geometry.translate(0, 0, -design.faceDepth * 0.1 - design.mountingPadDepth - design.rearReliefDepth * 0.25 + 0.001);
+  return geometry;
+}

@@ -2,6 +2,7 @@ import { Canvas } from '@react-three/fiber';
 import { ContactShadows, Environment, OrbitControls } from '@react-three/drei';
 import { useMemo, useState } from 'react';
 import ParametricWheel from './viewport/ParametricWheel';
+import { analyzeSpokeGeometry } from './model/spokeGeometry';
 import {
   addBranchToDesign,
   addNodeToBranch,
@@ -30,6 +31,7 @@ export default function App() {
     [design.nodes, selectedNodeId],
   );
   const geometryErrors = useMemo(() => validateWheelDesign(design), [design]);
+  const geometryIssues = useMemo(() => analyzeSpokeGeometry(design), [design]);
 
   const update = (patch: Partial<WheelDesign>) =>
     setDesign((current) => clampDesign({ ...current, ...patch }));
@@ -170,10 +172,13 @@ export default function App() {
               <div className="control-heading"><span>GEOMETRY GRAPH</span><small>{design.nodes.length} NODES / {design.branches.length} BRANCHES</small></div>
               <div className="mode-note">Shared split-node topology. Each branch references node IDs, so moving a junction updates both connected arms.</div>
               <div className="mode-note" role="status">
-                {geometryErrors.length === 0
-                  ? 'GEOMETRY CHECK · PASS'
-                  : `GEOMETRY CHECK · ${geometryErrors.length} ISSUE(S): ${geometryErrors.join(' · ')}`}
+                {geometryErrors.length === 0 && geometryIssues.every((issue) => issue.severity !== 'error')
+                  ? `STRUCTURE CHECK · PASS / ${geometryIssues.length} GEOMETRY WARNING(S)`
+                  : `GEOMETRY CHECK · ${geometryErrors.length + geometryIssues.filter((issue) => issue.severity === 'error').length} ERROR(S)`}
               </div>
+              {geometryErrors.map((error) => <div className="geometry-issue error" key={error}>{error}</div>)}
+              {geometryIssues.map((issue, index) => <div className={`geometry-issue ${issue.severity}`} key={`${issue.branchId}-${issue.code}-${index}`}>{issue.message}</div>)}
+              <p className="helper">Preview diagnostics only. These checks do not certify structural strength, fatigue life, machining feasibility or road safety.</p>
             </div>
           </>}
 

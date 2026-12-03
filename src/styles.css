@@ -11,3 +11,5 @@
 .topology-actions button:hover:not(:disabled){background:#25292b;color:#fff;border-color:#25292b}
 .topology-actions button:disabled{opacity:.35;cursor:not-allowed}
 .branch-actions button{font-size:7px}
+
+.handle-reset{width:100%;height:32px;margin-top:10px;border:1px solid #d4d6d4;background:#eeefed;color:#4d5355;font:8px 'DM Mono',monospace;letter-spacing:.08em;cursor:pointer}.handle-reset:hover{background:#25292b;color:#fff;border-color:#25292b}

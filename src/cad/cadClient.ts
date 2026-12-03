@@ -1,0 +1,54 @@
+type CadWorkerResponse =
+  | { id: string; ok: true; fileName: string; mimeType: string; bytes: ArrayBuffer }
+  | { id: string; ok: false; error: string };
+
+type PendingRequest = {
+  resolve: (response: Extract<CadWorkerResponse, { ok: true }>) => void;
+  reject: (error: Error) => void;
+};
+
+let worker: Worker | undefined;
+let requestSequence = 0;
+const pending = new Map<string, PendingRequest>();
+
+function getWorker(): Worker {
+  if (worker) return worker;
+  worker = new Worker(new URL('./cad.worker.ts', import.meta.url), { type: 'module' });
+  worker.addEventListener('message', (event: MessageEvent<CadWorkerResponse>) => {
+    const response = event.data;
+    const request = pending.get(response.id);
+    if (!request) return;
+    pending.delete(response.id);
+    if (response.ok) request.resolve(response);
+    else request.reject(new Error(response.error));
+  });
+  worker.addEventListener('error', (event) => {
+    const error = new Error(event.message || 'CAD worker failed.');
+    pending.forEach((request) => request.reject(error));
+    pending.clear();
+    worker?.terminate();
+    worker = undefined;
+  });
+  return worker;
+}
+
+/** Runs a 10 mm calibration-solid STEP export to verify the WASM kernel pipeline. */
+export function runCadKernelSmokeTest(): Promise<{ fileName: string; mimeType: string; blob: Blob }> {
+  const id = `cad-${Date.now()}-${++requestSequence}`;
+  return new Promise((resolve, reject) => {
+    pending.set(id, {
+      resolve: (response) => resolve({
+        fileName: response.fileName,
+        mimeType: response.mimeType,
+        blob: new Blob([response.bytes], { type: response.mimeType }),
+      }),
+      reject,
+    });
+    try {
+      getWorker().postMessage({ id, type: 'kernel-smoke-test' });
+    } catch (error) {
+      pending.delete(id);
+      reject(error instanceof Error ? error : new Error('Unable to start CAD worker.'));
+    }
+  });
+}

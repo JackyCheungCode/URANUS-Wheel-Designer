@@ -58,7 +58,7 @@ export default function ParametricWheel({ design, selectedNodeId, onNodeMove, se
   const resources = useMemo(() => ({
     geometries: [...spokeGeometries, ...rearRibs, barrelProfile, rimGeometry, lipGeometry, hubFlange, rearHub, ...junctions.map((item) => item.geometry), mountingPad, ...boltSeats, boreChamfer, brakeDisc, caliperEnvelope],
     materials: [metal, barrel, brakeMaterial, caliperMaterial],
-  }), [spokeGeometries, rearRibs, barrelProfile, rimGeometry, lipGeometry, hubFlange, rearHub, mountingPad, boltSeats, boreChamfer, brakeDisc, caliperEnvelope, junctions, metal, barrel]);
+  }), [spokeGeometries, rearRibs, barrelProfile, rimGeometry, lipGeometry, hubFlange, rearHub, mountingPad, boltSeats, boreChamfer, brakeDisc, caliperEnvelope, junctions, metal, barrel, brakeMaterial, caliperMaterial]);
   const resourcesRef = useRef(resources);
   const mountedRef = useRef(false);
 

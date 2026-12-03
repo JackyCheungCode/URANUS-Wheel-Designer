@@ -27,6 +27,9 @@ export type WheelDesign = {
   centerBoreMm: number;
   boltHoleCount: number;
   boltHoleDiameterMm: number;
+  boltSeatType: 'conical' | 'spherical';
+  boltSeatDepth: number;
+  centerBoreChamferMm: number;
   mountingPadRadius: number;
   mountingPadDepth: number;
   outerRadius: number;
@@ -52,6 +55,9 @@ export const splitFiveSpokeDefault: WheelDesign = {
   centerBoreMm: 66.6,
   boltHoleCount: 5,
   boltHoleDiameterMm: 14,
+  boltSeatType: 'conical',
+  boltSeatDepth: 0.018,
+  centerBoreChamferMm: 1.2,
   mountingPadRadius: 0.36,
   mountingPadDepth: 0.055,
   outerRadius: 1,
@@ -85,6 +91,8 @@ export function clampDesign(design: WheelDesign): WheelDesign {
     centerBoreMm: Math.min(90, Math.max(50, design.centerBoreMm)),
     boltHoleCount: Math.min(8, Math.max(4, Math.round(design.boltHoleCount))),
     boltHoleDiameterMm: Math.min(18, Math.max(10, design.boltHoleDiameterMm)),
+    boltSeatDepth: Math.min(0.035, Math.max(0.008, design.boltSeatDepth)),
+    centerBoreChamferMm: Math.min(3, Math.max(0.3, design.centerBoreChamferMm)),
     mountingPadRadius: Math.min(0.46, Math.max(0.28, design.mountingPadRadius)),
     mountingPadDepth: Math.min(0.09, Math.max(0.025, design.mountingPadDepth)),
     outerRadius: Math.min(1.2, Math.max(0.8, design.outerRadius)),
@@ -106,6 +114,9 @@ export function validateWheelDesign(design: WheelDesign): string[] {
   if (design.centerBoreMm >= design.pcdMm) errors.push('Center bore must be smaller than PCD');
   if (!Number.isInteger(design.boltHoleCount) || design.boltHoleCount < 4 || design.boltHoleCount > 8) errors.push('Bolt hole count must be between 4 and 8');
   if (!Number.isFinite(design.boltHoleDiameterMm) || design.boltHoleDiameterMm < 10 || design.boltHoleDiameterMm > 18) errors.push('Bolt hole diameter is outside the preview range');
+  if (!['conical', 'spherical'].includes(design.boltSeatType)) errors.push('Unsupported bolt seat type');
+  if (!Number.isFinite(design.boltSeatDepth) || design.boltSeatDepth < 0.008 || design.boltSeatDepth > 0.035) errors.push('Bolt seat depth is outside the preview range');
+  if (!Number.isFinite(design.centerBoreChamferMm) || design.centerBoreChamferMm < 0.3 || design.centerBoreChamferMm > 3) errors.push('Center bore chamfer is outside the preview range');
   if (!Number.isFinite(design.mountingPadRadius) || design.mountingPadRadius < 0.28 || design.mountingPadRadius > 0.46) errors.push('Mounting pad radius is outside the preview range');
   if (!Number.isFinite(design.mountingPadDepth) || design.mountingPadDepth < 0.025 || design.mountingPadDepth > 0.09) errors.push('Mounting pad depth is outside the preview range');
 

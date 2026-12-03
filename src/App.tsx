@@ -90,6 +90,7 @@ export default function App() {
 
   const cameraPosition: [number, number, number] = view === 'FRONT'
     ? [0, 4.4, 0]
+    : view === 'REAR' ? [0, -4.4, 0]
     : view === 'SIDE' ? [4.4, 0, 0] : [3.2, 2.2, 4.5];
 
   return (
@@ -148,6 +149,22 @@ export default function App() {
               <input type="range" min="0.08" max="0.3" step="0.01" value={design.rearRibWidth} onChange={(event) => update({ rearRibWidth: Number(event.target.value) })}/>
               <div className="range-labels"><span>NARROW</span><span>WIDE</span></div>
               <p className="helper">Rear relief rails and hub backing are visual features. They are not subtractive pockets or validated structural ribs.</p>
+            </div>
+            <div className="control-block">
+              <div className="control-heading"><span>MOUNTING INTERFACE</span><small>FITMENT PARAMETERS</small></div>
+              <div className="control-heading"><span>PCD / BOLT CIRCLE</span><b>{design.pcdMm.toFixed(1)} mm</b></div>
+              <input type="range" min="98" max="150" step="0.5" value={design.pcdMm} onChange={(event) => update({ pcdMm: Number(event.target.value) })}/>
+              <div className="control-heading geometry-subheading"><span>CENTER BORE</span><b>{design.centerBoreMm.toFixed(1)} mm</b></div>
+              <input type="range" min="50" max="90" step="0.1" value={design.centerBoreMm} onChange={(event) => update({ centerBoreMm: Number(event.target.value) })}/>
+              <div className="control-heading geometry-subheading"><span>BOLT HOLE COUNT</span><b>{design.boltHoleCount}</b></div>
+              <div className="choice-row">{[4, 5, 6, 8].map((count) => <button key={count} className={design.boltHoleCount === count ? 'active' : ''} onClick={() => update({ boltHoleCount: count })}>{count}</button>)}</div>
+              <div className="control-heading geometry-subheading"><span>BOLT HOLE DIAMETER</span><b>{design.boltHoleDiameterMm.toFixed(1)} mm</b></div>
+              <input type="range" min="10" max="18" step="0.5" value={design.boltHoleDiameterMm} onChange={(event) => update({ boltHoleDiameterMm: Number(event.target.value) })}/>
+              <div className="control-heading geometry-subheading"><span>MOUNTING PAD RADIUS</span><b>{design.mountingPadRadius.toFixed(2)}</b></div>
+              <input type="range" min="0.28" max="0.46" step="0.005" value={design.mountingPadRadius} onChange={(event) => update({ mountingPadRadius: Number(event.target.value) })}/>
+              <div className="control-heading geometry-subheading"><span>PAD DEPTH</span><b>{design.mountingPadDepth.toFixed(3)}</b></div>
+              <input type="range" min="0.025" max="0.09" step="0.001" value={design.mountingPadDepth} onChange={(event) => update({ mountingPadDepth: Number(event.target.value) })}/>
+              <p className="helper">PCD and bore values are dimensional inputs mapped to a normalized preview. Verify vehicle-specific fitment and actual hardware dimensions before production.</p>
             </div>
             <div className="control-block">
               <div className="control-heading"><span>EDIT NODE</span><small>LIVE GEOMETRY</small></div>
@@ -211,7 +228,7 @@ export default function App() {
         </aside>
 
         <section className="viewport">
-          <div className="viewport-top"><div><span className="live-dot"/> LIVE PARAMETRIC PREVIEW</div><div className="view-switch">{['3D', 'FRONT', 'SIDE'].map((mode) => <button key={mode} className={view === mode ? 'active' : ''} onClick={() => setView(mode)}>{mode}</button>)}</div></div>
+          <div className="viewport-top"><div><span className="live-dot"/> LIVE PARAMETRIC PREVIEW</div><div className="view-switch">{['3D', 'FRONT', 'REAR', 'SIDE'].map((mode) => <button key={mode} className={view === mode ? 'active' : ''} onClick={() => setView(mode)}>{mode}</button>)}</div></div>
           <Canvas key={view} camera={{ position: cameraPosition, fov: 36 }} shadows>
             <color attach="background" args={['#e9eaeb']}/>
             <ambientLight intensity={1.2}/>
@@ -226,7 +243,7 @@ export default function App() {
             <ContactShadows position={[0, -1.2, 0]} opacity={0.22} scale={5} blur={2.5}/>
             <OrbitControls enablePan={false} minDistance={2.5} maxDistance={8}/>
           </Canvas>
-          <div className="viewport-bottom"><span>DRAG TO ROTATE</span><span>SCROLL TO ZOOM</span><span>MODEL / SPLIT-5</span></div>
+          <div className="viewport-bottom"><span>DRAG TO ROTATE</span><span>SCROLL TO ZOOM</span><span>MODEL / SPLIT-5 · MOUNTING INTERFACE</span></div>
           <div className="view-caption"><b>01</b><span>FORGED ALUMINIUM<br/><small>PARAMETRIC MONOBLOCK</small></span></div>
         </section>
       </section>

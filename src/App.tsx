@@ -4,7 +4,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import ParametricWheel from './viewport/ParametricWheel';
 import { analyzeSpokeGeometry, analyzeStructuralIntegration, analyzeGeneratedPreviewMeshes, getBrakeClearanceMm } from './model/spokeGeometry';
 import { createPreviewStlBlob } from './model/wheelExport';
-import { runCadKernelSmokeTest } from './cad/cadClient';
+import { runCadKernelSmokeTest, runWheelInterfaceStep } from './cad/cadClient';
 import {
   addBranchToDesign,
   addNodeToBranch,
@@ -36,6 +36,8 @@ export default function App() {
   const [inquiryBusy, setInquiryBusy] = useState(false);
   const [cadTestBusy, setCadTestBusy] = useState(false);
   const [cadTestStatus, setCadTestStatus] = useState('');
+  const [cadInterfaceBusy, setCadInterfaceBusy] = useState(false);
+  const [cadInterfaceStatus, setCadInterfaceStatus] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [companyName, setCompanyName] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
@@ -199,6 +201,29 @@ export default function App() {
       setCadTestStatus(error instanceof Error ? error.message : 'CAD kernel test failed.');
     } finally {
       setCadTestBusy(false);
+    }
+  };
+
+
+  const exportWheelInterfaceStep = async () => {
+    if (cadInterfaceBusy) return;
+    setCadInterfaceBusy(true);
+    setCadInterfaceStatus('Building millimetre-based mounting interface…');
+    try {
+      const result = await runWheelInterfaceStep(design);
+      const url = URL.createObjectURL(result.blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = result.fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setCadInterfaceStatus(result.description);
+    } catch (error) {
+      setCadInterfaceStatus(error instanceof Error ? error.message : 'Mounting-interface STEP export failed.');
+    } finally {
+      setCadInterfaceBusy(false);
     }
   };
 
@@ -471,12 +496,14 @@ export default function App() {
             <button onClick={exportDesignJson}>EXPORT JSON</button>
             <button onClick={exportEngineeringReport}>REPORT</button>\n            <button onClick={exportPreviewStl}>STL · WHEEL ONLY</button>
             <button onClick={runCadCalibration} disabled={cadTestBusy}>{cadTestBusy ? 'CAD KERNEL LOADING…' : 'CAD KERNEL TEST'}</button>
+            <button onClick={exportWheelInterfaceStep} disabled={cadInterfaceBusy}>{cadInterfaceBusy ? 'BUILDING INTERFACE…' : 'STEP · MOUNTING INTERFACE'}</button>
             <label><input type="checkbox" checked={showBarrel} onChange={(event) => setShowBarrel(event.target.checked)}/> BARREL</label>
             <label><input type="checkbox" checked={showFace} onChange={(event) => setShowFace(event.target.checked)}/> FACE</label>
             <label><input type="checkbox" checked={showRear} onChange={(event) => setShowRear(event.target.checked)}/> REAR</label>
             <label><input type="checkbox" checked={showBrake} onChange={(event) => setShowBrake(event.target.checked)}/> BRAKES</label>
           </div>
           {cadTestStatus && <div className="cad-kernel-status" role="status">{cadTestStatus}</div>}
+          {cadInterfaceStatus && <div className="cad-kernel-status" role="status">{cadInterfaceStatus}</div>}
           <div className="viewport-bottom"><span>DRAG TO ROTATE</span><span>SCROLL TO ZOOM</span><span>MODEL / SPLIT-5 · SECTION INSPECTION</span></div>
           {showDimensions && <aside className="dimension-panel" aria-label="Engineering dimensions">
             <div className="dimension-panel-heading"><span>ENGINEERING INSPECTION</span><b>{view} VIEW</b></div>

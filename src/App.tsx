@@ -160,11 +160,20 @@ export default function App() {
               <div className="choice-row">{[4, 5, 6, 8].map((count) => <button key={count} className={design.boltHoleCount === count ? 'active' : ''} onClick={() => update({ boltHoleCount: count })}>{count}</button>)}</div>
               <div className="control-heading geometry-subheading"><span>BOLT HOLE DIAMETER</span><b>{design.boltHoleDiameterMm.toFixed(1)} mm</b></div>
               <input type="range" min="10" max="18" step="0.5" value={design.boltHoleDiameterMm} onChange={(event) => update({ boltHoleDiameterMm: Number(event.target.value) })}/>
+              <div className="control-heading geometry-subheading"><span>BOLT SEAT TYPE</span><small>HARDWARE INTERFACE</small></div>
+              <div className="choice-row seat-choice">
+                <button className={design.boltSeatType === 'conical' ? 'active' : ''} onClick={() => update({ boltSeatType: 'conical' })}>CONICAL</button>
+                <button className={design.boltSeatType === 'spherical' ? 'active' : ''} onClick={() => update({ boltSeatType: 'spherical' })}>SPHERICAL</button>
+              </div>
+              <div className="control-heading geometry-subheading"><span>SEAT DEPTH</span><b>{design.boltSeatDepth.toFixed(3)}</b></div>
+              <input type="range" min="0.008" max="0.035" step="0.001" value={design.boltSeatDepth} onChange={(event) => update({ boltSeatDepth: Number(event.target.value) })}/>
+              <div className="control-heading geometry-subheading"><span>CENTER BORE CHAMFER</span><b>{design.centerBoreChamferMm.toFixed(1)} mm</b></div>
+              <input type="range" min="0.3" max="3" step="0.1" value={design.centerBoreChamferMm} onChange={(event) => update({ centerBoreChamferMm: Number(event.target.value) })}/>
               <div className="control-heading geometry-subheading"><span>MOUNTING PAD RADIUS</span><b>{design.mountingPadRadius.toFixed(2)}</b></div>
               <input type="range" min="0.28" max="0.46" step="0.005" value={design.mountingPadRadius} onChange={(event) => update({ mountingPadRadius: Number(event.target.value) })}/>
               <div className="control-heading geometry-subheading"><span>PAD DEPTH</span><b>{design.mountingPadDepth.toFixed(3)}</b></div>
               <input type="range" min="0.025" max="0.09" step="0.001" value={design.mountingPadDepth} onChange={(event) => update({ mountingPadDepth: Number(event.target.value) })}/>
-              <p className="helper">PCD and bore values are dimensional inputs mapped to a normalized preview. Verify vehicle-specific fitment and actual hardware dimensions before production.</p>
+              <p className="helper">PCD and bore values are dimensional inputs mapped to a normalized preview. Seat profiles are preview approximations. Confirm fastener seat standard, shank clearance and vehicle-specific fitment before production.</p>
             </div>
             <div className="control-block">
               <div className="control-heading"><span>EDIT NODE</span><small>LIVE GEOMETRY</small></div>

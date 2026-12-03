@@ -3,7 +3,11 @@ import { ContactShadows, Environment, OrbitControls } from '@react-three/drei';
 import { useMemo, useState } from 'react';
 import ParametricWheel from './viewport/ParametricWheel';
 import {
+  addBranchToDesign,
+  addNodeToBranch,
   clampDesign,
+  deleteBranchFromDesign,
+  deleteNodeFromDesign,
   splitFiveSpokeDefault,
   updateNodePoint,
   updateNodeWidth,
@@ -18,6 +22,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('Design');
   const [view, setView] = useState('3D');
   const [selectedNodeId, setSelectedNodeId] = useState('split');
+  const [selectedBranchId, setSelectedBranchId] = useState('left-branch');
 
   const selectedNode = useMemo(
     () => design.nodes.find((node) => node.id === selectedNodeId) ?? design.nodes[0],
@@ -27,6 +32,41 @@ export default function App() {
 
   const update = (patch: Partial<WheelDesign>) =>
     setDesign((current) => clampDesign({ ...current, ...patch }));
+
+  const addSelectedNode = () => {
+    const next = addNodeToBranch(design, selectedBranchId, selectedNodeId);
+    if (next !== design) {
+      const added = next.nodes.find((node) => !design.nodes.some((existing) => existing.id === node.id));
+      setDesign(next);
+      if (added) setSelectedNodeId(added.id);
+    }
+  };
+
+  const removeSelectedNode = () => {
+    if (!selectedNode || selectedNode.kind === 'hub') return;
+    const next = deleteNodeFromDesign(design, selectedNode.id);
+    if (next !== design) {
+      setDesign(next);
+      setSelectedNodeId(next.nodes.find((node) => node.kind === 'split')?.id ?? next.nodes[0]?.id ?? '');
+      if (!next.branches.some((branch) => branch.id === selectedBranchId)) {
+        setSelectedBranchId(next.branches[0]?.id ?? '');
+      }
+    }
+  };
+
+  const addBranch = () => {
+    const next = addBranchToDesign(design, selectedBranchId);
+    const added = next.branches.find((branch) => !design.branches.some((item) => item.id === branch.id));
+    setDesign(next);
+    if (added) setSelectedBranchId(added.id);
+  };
+
+  const removeBranch = () => {
+    if (design.branches.length <= 1) return;
+    const next = deleteBranchFromDesign(design, selectedBranchId);
+    setDesign(next);
+    setSelectedBranchId(next.branches[0]?.id ?? '');
+  };
 
   const updateSelectedNodeWidth = (value: number) => {
     if (!selectedNode) return;
@@ -54,7 +94,7 @@ export default function App() {
       <header className="topbar">
         <div className="brand"><span className="brand-mark">U</span><span>URANUS</span><i>WHEEL DESIGNER</i></div>
         <div className="topbar-center">CONFIGURATION STUDIO <span>V1.0 / ENGINE BUILD</span></div>
-        <button className="top-action" onClick={() => { setDesign(splitFiveSpokeDefault); setSelectedNodeId('split'); }}>RESET DESIGN <span>↺</span></button>
+        <button className="top-action" onClick={() => { setDesign(splitFiveSpokeDefault); setSelectedNodeId('split'); setSelectedBranchId('left-branch'); }}>RESET DESIGN <span>↺</span></button>
       </header>
 
       <section className="workspace">
@@ -101,6 +141,24 @@ export default function App() {
                 <input type="range" min="0.025" max="0.3" step="0.005" value={selectedNode.width} onChange={(event) => updateSelectedNodeWidth(Number(event.target.value))}/>
                 <p className="helper">Node coordinates are normalized to the wheel face. Geometry regenerates as values change.</p>
               </>}
+            </div>
+            <div className="control-block">
+              <div className="control-heading"><span>TOPOLOGY EDITOR</span><small>NODE / BRANCH</small></div>
+              <div className="topology-field">
+                <label htmlFor="branch-select">ACTIVE BRANCH</label>
+                <select id="branch-select" className="node-select" value={selectedBranchId} onChange={(event) => setSelectedBranchId(event.target.value)}>
+                  {design.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.id.toUpperCase()}</option>)}
+                </select>
+              </div>
+              <div className="topology-actions">
+                <button onClick={addSelectedNode}>+ ADD NODE</button>
+                <button onClick={removeSelectedNode} disabled={!selectedNode || selectedNode.kind === 'hub'}>− DELETE NODE</button>
+              </div>
+              <div className="topology-actions branch-actions">
+                <button onClick={addBranch}>+ DUPLICATE BRANCH</button>
+                <button onClick={removeBranch} disabled={design.branches.length <= 1}>− DELETE BRANCH</button>
+              </div>
+              <p className="helper">New nodes are inserted at the midpoint of the selected node and its adjacent branch node. Deleting a node removes its references from every connected branch.</p>
             </div>
             <div className="control-block">
               <div className="control-heading"><span>GEOMETRY GRAPH</span><small>{design.nodes.length} NODES / {design.branches.length} BRANCHES</small></div>

@@ -112,7 +112,7 @@ export function createInnerLipGeometry(design: WheelDesign): THREE.TorusGeometry
 
 export type GeometryIssue = {
   branchId: string;
-  code: 'BOUNDARY_SELF_INTERSECTION' | 'TIGHT_CURVATURE' | 'WIDTH_DISCONTINUITY' | 'DUPLICATE_BRANCH' | 'MISSING_NODE_REFERENCE' | 'SHORT_BRANCH' | 'INVALID_HUB_CONNECTION' | 'INVALID_RIM_CONNECTION' | 'RIM_CONNECTION_GAP' | 'BARREL_INTERFERENCE' | 'ORPHAN_NODE' | 'BOLT_CIRCLE_OUTSIDE_PAD' | 'BORE_EXCEEDS_PAD' | 'EMPTY_PREVIEW_MESH' | 'NON_FINITE_MESH_VERTEX' | 'DEGENERATE_MESH_TRIANGLES';
+  code: 'BOUNDARY_SELF_INTERSECTION' | 'TIGHT_CURVATURE' | 'WIDTH_DISCONTINUITY' | 'DUPLICATE_BRANCH' | 'MISSING_NODE_REFERENCE' | 'SHORT_BRANCH' | 'INVALID_HUB_CONNECTION' | 'INVALID_RIM_CONNECTION' | 'RIM_CONNECTION_GAP' | 'BARREL_INTERFERENCE' | 'ORPHAN_NODE' | 'BOLT_CIRCLE_OUTSIDE_PAD' | 'BORE_EXCEEDS_PAD' | 'EMPTY_PREVIEW_MESH' | 'NON_FINITE_MESH_VERTEX' | 'DEGENERATE_MESH_TRIANGLES' | 'INVALID_MESH_INDEX' | 'INVALID_MESH_INDEX_COUNT' | 'NON_FINITE_MESH_NORMAL';
   severity: 'warning' | 'error';
   message: string;
 };
@@ -476,51 +476,94 @@ export function analyzeGeneratedPreviewMeshes(design: WheelDesign): GeometryIssu
   const issues: GeometryIssue[] = [];
   const meshes: Array<{ id: string; geometry: THREE.BufferGeometry }> = [
     ...createSpokeGeometries(design).map((geometry, index) => ({ id: `SPOKE_${index + 1}`, geometry })),
+    ...createRearRibGeometries(design).map((geometry, index) => ({ id: `REAR_RIB_${index + 1}`, geometry })),
+    ...createSpokeJunctions(design).map((item) => ({ id: `JUNCTION_${item.id}`, geometry: item.geometry })),
+    ...createBoltSeatGeometries(design).map((geometry, index) => ({ id: `BOLT_SEAT_${index + 1}`, geometry })),
     { id: 'BARREL', geometry: createBarrelProfileGeometry(design) },
     { id: 'OUTER_RIM', geometry: createWheelRimGeometry(design) },
     { id: 'INNER_LIP', geometry: createInnerLipGeometry(design) },
+    { id: 'HUB_FLANGE', geometry: createHubFlangeGeometry(design) },
+    { id: 'REAR_HUB', geometry: createRearHubGeometry(design) },
     { id: 'MOUNTING_PAD', geometry: createMountingPadGeometry(design) },
+    { id: 'CENTER_BORE_CHAMFER', geometry: createCenterBoreChamferGeometry(design) },
+    { id: 'BRAKE_DISC', geometry: createBrakeDiscGeometry(design) },
+    { id: 'CALIPER_ENVELOPE', geometry: createCaliperEnvelopeGeometry(design) },
   ];
 
   for (const { id, geometry } of meshes) {
-    const position = geometry.getAttribute('position');
-    if (!position || position.count < 3) {
-      issues.push({ branchId: id, code: 'EMPTY_PREVIEW_MESH', severity: 'error', message: `${id}: generated preview mesh has insufficient vertex data.` });
-      geometry.dispose();
-      continue;
-    }
-
-    let nonFinite = false;
-    for (let vertex = 0; vertex < position.count; vertex += 1) {
-      if (!Number.isFinite(position.getX(vertex)) || !Number.isFinite(position.getY(vertex)) || !Number.isFinite(position.getZ(vertex))) {
-        nonFinite = true;
-        break;
+    try {
+      const position = geometry.getAttribute('position');
+      if (!position || position.count < 3) {
+        issues.push({ branchId: id, code: 'EMPTY_PREVIEW_MESH', severity: 'error', message: `${id}: generated preview mesh has insufficient vertex data.` });
+        continue;
       }
-    }
-    if (nonFinite) {
-      issues.push({ branchId: id, code: 'NON_FINITE_MESH_VERTEX', severity: 'error', message: `${id}: generated preview mesh contains non-finite vertex coordinates.` });
-    }
 
-    const index = geometry.getIndex();
-    const triangleCount = index ? index.count / 3 : position.count / 3;
-    let degenerate = 0;
-    const a = new THREE.Vector3();
-    const b = new THREE.Vector3();
-    const c = new THREE.Vector3();
-    for (let triangle = 0; triangle < triangleCount; triangle += 1) {
-      const ia = index ? index.getX(triangle * 3) : triangle * 3;
-      const ib = index ? index.getX(triangle * 3 + 1) : triangle * 3 + 1;
-      const ic = index ? index.getX(triangle * 3 + 2) : triangle * 3 + 2;
-      a.fromBufferAttribute(position, ia);
-      b.fromBufferAttribute(position, ib);
-      c.fromBufferAttribute(position, ic);
-      const area2 = b.clone().sub(a).cross(c.clone().sub(a)).lengthSq();
-      if (!Number.isFinite(area2) || area2 < 1e-18) degenerate += 1;
+      let nonFiniteVertices = false;
+      for (let vertex = 0; vertex < position.count; vertex += 1) {
+        if (!Number.isFinite(position.getX(vertex)) || !Number.isFinite(position.getY(vertex)) || !Number.isFinite(position.getZ(vertex))) {
+          nonFiniteVertices = true;
+          break;
+        }
+      }
+      if (nonFiniteVertices) {
+        issues.push({ branchId: id, code: 'NON_FINITE_MESH_VERTEX', severity: 'error', message: `${id}: generated preview mesh contains non-finite vertex coordinates.` });
+      }
+
+      const normal = geometry.getAttribute('normal');
+      if (normal) {
+        let invalidNormal = false;
+        for (let vertex = 0; vertex < normal.count; vertex += 1) {
+          if (!Number.isFinite(normal.getX(vertex)) || !Number.isFinite(normal.getY(vertex)) || !Number.isFinite(normal.getZ(vertex))) {
+            invalidNormal = true;
+            break;
+          }
+        }
+        if (invalidNormal) {
+          issues.push({ branchId: id, code: 'NON_FINITE_MESH_NORMAL', severity: 'error', message: `${id}: generated preview mesh contains non-finite vertex normals.` });
+        }
+      }
+
+      const index = geometry.getIndex();
+      const elementCount = index ? index.count : position.count;
+      if (elementCount % 3 !== 0) {
+        issues.push({ branchId: id, code: 'INVALID_MESH_INDEX_COUNT', severity: 'error', message: `${id}: mesh element count is not divisible into complete triangles.` });
+      }
+
+      let invalidIndices = 0;
+      if (index) {
+        for (let item = 0; item < index.count; item += 1) {
+          const vertexIndex = index.getX(item);
+          if (!Number.isInteger(vertexIndex) || vertexIndex < 0 || vertexIndex >= position.count) invalidIndices += 1;
+        }
+      }
+
+      let degenerate = 0;
+      const triangleCount = Math.floor(elementCount / 3);
+      const a = new THREE.Vector3();
+      const ab = new THREE.Vector3();
+      const ac = new THREE.Vector3();
+      const crossProduct = new THREE.Vector3();
+      for (let triangle = 0; triangle < triangleCount; triangle += 1) {
+        const ia = index ? index.getX(triangle * 3) : triangle * 3;
+        const ib = index ? index.getX(triangle * 3 + 1) : triangle * 3 + 1;
+        const ic = index ? index.getX(triangle * 3 + 2) : triangle * 3 + 2;
+        if (ia >= position.count || ib >= position.count || ic >= position.count || ia < 0 || ib < 0 || ic < 0) continue;
+        a.fromBufferAttribute(position, ia);
+        ab.fromBufferAttribute(position, ib).sub(a);
+        ac.fromBufferAttribute(position, ic).sub(a);
+        const areaSquared = crossProduct.crossVectors(ab, ac).lengthSq();
+        if (!Number.isFinite(areaSquared) || areaSquared < 1e-18) degenerate += 1;
+      }
+
+      if (invalidIndices > 0) {
+        issues.push({ branchId: id, code: 'INVALID_MESH_INDEX', severity: 'error', message: `${id}: ${invalidIndices} index value(s) reference missing vertices.` });
+      }
+      if (degenerate > 0) {
+        issues.push({ branchId: id, code: 'DEGENERATE_MESH_TRIANGLES', severity: 'warning', message: `${id}: ${degenerate} degenerate or numerically invalid triangle(s) detected in the preview mesh.` });
+      }
+    } finally {
+      geometry.dispose();
     }
-    if (degenerate > 0) {
-      issues.push({ branchId: id, code: 'DEGENERATE_MESH_TRIANGLES', severity: 'warning', message: `${id}: ${degenerate} degenerate or numerically invalid triangle(s) detected in the preview mesh.` });
-    }
-    geometry.dispose();
   }
   return issues;
 }

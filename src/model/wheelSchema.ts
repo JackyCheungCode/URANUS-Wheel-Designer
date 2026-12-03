@@ -62,7 +62,7 @@ export function clampDesign(design: WheelDesign): WheelDesign {
     spokeCount: Math.min(12, Math.max(3, Math.round(design.spokeCount))),
     faceDepth: Math.min(1.1, Math.max(0.35, design.faceDepth)),
     spokeThickness: Math.min(0.28, Math.max(0.08, design.spokeThickness)),
-    edgeRadius: Math.min(0.035, Math.max(0.002, design.edgeRadius)),
+    edgeRadius: Math.min(0.035, Math.max(0.002, Math.min(design.edgeRadius, design.spokeThickness * 0.24))),
     outerRadius: Math.min(1.2, Math.max(0.8, design.outerRadius)),
     innerRadius: Math.min(0.7, Math.max(0.3, design.innerRadius)),
     hubRadius: Math.min(0.32, Math.max(0.14, design.hubRadius)),

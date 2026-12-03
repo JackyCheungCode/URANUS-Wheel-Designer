@@ -49,3 +49,25 @@
 .dimension-sketch{display:block;width:100%;height:142px;margin:10px 0 12px;background:#eef0ee;border:1px solid #e0e3e0}
 .dimension-sketch text{font:6px 'DM Mono',monospace;fill:#747c7e;letter-spacing:.04em}
 @media(max-width:620px){.dimension-sketch{height:112px}}
+
+.quote-overlay{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:#11131599;backdrop-filter:blur(3px)}
+.quote-dialog{width:min(560px,100%);max-height:min(90vh,850px);overflow:auto;background:#f8f8f6;padding:28px 30px;box-shadow:0 22px 70px #0003;color:#202426}
+.quote-dialog-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;border-bottom:1px solid #d9ddda;padding-bottom:17px}
+.quote-dialog-head span{font:8px 'DM Mono',monospace;letter-spacing:.12em;color:#858b8d}
+.quote-dialog-head h2{font:500 28px Manrope;letter-spacing:-.04em;margin:10px 0 0}
+.quote-dialog-head>button{border:0;background:none;font:28px Manrope;color:#747b7d;cursor:pointer}
+.quote-intro{font-size:11px;line-height:1.7;color:#747b7d;margin:16px 0 20px}
+.quote-dialog form{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.quote-dialog label{display:flex;flex-direction:column;gap:7px;font:8px 'DM Mono',monospace;letter-spacing:.08em;color:#777e80}
+.quote-dialog input,.quote-dialog textarea{width:100%;border:1px solid #d2d7d4;background:#fff;padding:10px;font:11px Manrope;color:#252a2c;outline:none}
+.quote-dialog input:focus,.quote-dialog textarea:focus{border-color:#333a3c}
+.quote-dialog label:nth-child(5),.quote-spec,.quote-disclaimer,.quote-actions{grid-column:1/-1}
+.quote-dialog textarea{resize:vertical}
+.quote-spec{display:flex;flex-direction:column;gap:6px;padding:13px;background:#eceeeb;font:9px 'DM Mono',monospace;color:#626a6c}
+.quote-spec b{font:600 12px Manrope;color:#202426}
+.quote-disclaimer{font:8px/1.7 'DM Mono',monospace;color:#8a7770;margin:0}
+.quote-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:5px}
+.quote-actions button{height:38px;padding:0 14px;border:1px solid #cbd0cd;background:#fff;font:8px 'DM Mono',monospace;letter-spacing:.06em;color:#454c4e;cursor:pointer}
+.quote-actions button[type=submit]{background:#171a1c;border-color:#171a1c;color:#fff}
+.quote-actions button span{font-size:14px;margin-left:8px}
+@media(max-width:620px){.quote-dialog{padding:21px 18px}.quote-dialog form{grid-template-columns:1fr}.quote-dialog label:nth-child(5),.quote-spec,.quote-disclaimer,.quote-actions{grid-column:auto}.quote-dialog-head h2{font-size:24px}.quote-actions{flex-direction:column-reverse}.quote-actions button{width:100%}}

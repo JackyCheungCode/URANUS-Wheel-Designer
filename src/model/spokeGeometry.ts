@@ -86,15 +86,17 @@ export function createSpokeGeometries(design: WheelDesign): THREE.ExtrudeGeometr
     if (samples.length < 2) return [];
 
     const geometry = new THREE.ExtrudeGeometry(createSpokeShape(samples), {
-      depth: design.faceDepth * 0.18,
+      depth: design.spokeThickness,
       bevelEnabled: true,
-      bevelSegments: 3,
+      bevelSegments: 4,
       steps: 1,
-      bevelSize: 0.012,
-      bevelThickness: 0.012,
+      bevelSize: Math.min(design.edgeRadius, design.spokeThickness * 0.24),
+      bevelThickness: Math.min(design.edgeRadius, design.spokeThickness * 0.24),
       curveSegments: 10,
     });
-    geometry.translate(0, 0, design.faceDepth * 0.08);
+    // Center the extruded section around the wheel-face datum so front and back
+    // bevels remain balanced as spoke thickness changes.
+    geometry.translate(0, 0, design.faceDepth * 0.1 - design.spokeThickness / 2);
     geometry.computeVertexNormals();
     return [geometry];
   });

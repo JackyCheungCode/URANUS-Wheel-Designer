@@ -28,6 +28,7 @@ export default function App() {
   const [showFace, setShowFace] = useState(true);
   const [showRear, setShowRear] = useState(true);
   const [showBrake, setShowBrake] = useState(true);
+  const [showDimensions, setShowDimensions] = useState(true);
   const [selectedNodeId, setSelectedNodeId] = useState('split');
   const [selectedBranchId, setSelectedBranchId] = useState('left-branch');
 
@@ -91,6 +92,54 @@ export default function App() {
         [axis]: value,
       });
     });
+  };
+
+  const exportDesignJson = () => {
+    const report = {
+      schema: 'uranus-wheel-design',
+      schemaVersion: '1.0.0',
+      exportedAt: new Date().toISOString(),
+      units: { dimensional: 'mm', wheelWidth: 'inch (J)', wheelDiameter: 'inch', offset: 'mm', normalizedGeometry: 'unitless preview coordinates' },
+      design,
+      engineeringSummary: {
+        nominalDiameterMm: Number((design.diameterInches * 25.4).toFixed(2)),
+        nominalWidthMm: Number((design.widthInches * 25.4).toFixed(2)),
+        estimatedBackspacingMm: Number((design.widthInches * 25.4 / 2 + design.offsetMm).toFixed(2)),
+        pcdMm: design.pcdMm,
+        centerBoreMm: design.centerBoreMm,
+        boltPattern: `${design.boltHoleCount} × ${design.pcdMm.toFixed(1)} mm`,
+        boltHoleDiameterMm: design.boltHoleDiameterMm,
+        boltSeatType: design.boltSeatType,
+        boltSeatDepthPreview: design.boltSeatDepth,
+        outerLipDepthMm: design.outerLipDepthMm,
+        innerLipDepthMm: design.innerLipDepthMm,
+        dropCenterWidthMm: design.dropCenterWidthMm,
+        dropCenterDepthMm: design.dropCenterDepthMm,
+        barrelWallThicknessMm: design.barrelWallThicknessMm,
+        brakeDiscDiameterMm: design.brakeDiscDiameterMm,
+        estimatedBrakeRadialClearanceMm: Number(getBrakeClearanceMm(design).toFixed(2)),
+      },
+      validation: {
+        parameterErrors: geometryErrors,
+        geometryIssues,
+        status: geometryErrors.length === 0 && geometryIssues.every((issue) => issue.severity !== 'error') ? 'preview-check-pass' : 'review-required',
+      },
+      limitations: [
+        'Preview geometry is normalized and is not a manufacturing-scale CAD solid.',
+        'Backspacing is an estimate based on nominal width and offset; actual overall width and flange geometry are not included.',
+        'Brake clearance is a simplified envelope estimate, not a vehicle fitment certification.',
+        'No structural strength, fatigue, machining, tolerance, or road-safety certification is provided.',
+      ],
+    };
+    const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `uranus-${design.id}-design-v1.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
   };
 
   const cameraPosition: [number, number, number] = view === 'FRONT'
@@ -301,12 +350,34 @@ export default function App() {
           </Canvas>
           <div className="inspection-tools">
             <button className={sectionMode ? 'active' : ''} onClick={() => setSectionMode((value) => !value)}>SECTION CUT</button>
+            <button className={showDimensions ? 'active' : ''} onClick={() => setShowDimensions((value) => !value)}>DIMENSIONS</button>
+            <button onClick={exportDesignJson}>EXPORT JSON</button>
             <label><input type="checkbox" checked={showBarrel} onChange={(event) => setShowBarrel(event.target.checked)}/> BARREL</label>
             <label><input type="checkbox" checked={showFace} onChange={(event) => setShowFace(event.target.checked)}/> FACE</label>
             <label><input type="checkbox" checked={showRear} onChange={(event) => setShowRear(event.target.checked)}/> REAR</label>
             <label><input type="checkbox" checked={showBrake} onChange={(event) => setShowBrake(event.target.checked)}/> BRAKES</label>
           </div>
           <div className="viewport-bottom"><span>DRAG TO ROTATE</span><span>SCROLL TO ZOOM</span><span>MODEL / SPLIT-5 · SECTION INSPECTION</span></div>
+          {showDimensions && <aside className="dimension-panel" aria-label="Engineering dimensions">
+            <div className="dimension-panel-heading"><span>ENGINEERING INSPECTION</span><b>{view} VIEW</b></div>
+            {view === 'FRONT' || view === '3D' ? <>
+              <div className="dimension-row"><span>Ø NOMINAL DIAMETER</span><b>{(design.diameterInches * 25.4).toFixed(1)} mm</b></div>
+              <div className="dimension-row"><span>PCD / BOLT CIRCLE</span><b>{design.pcdMm.toFixed(1)} mm</b></div>
+              <div className="dimension-row"><span>CENTER BORE</span><b>{design.centerBoreMm.toFixed(1)} mm</b></div>
+              <div className="dimension-row"><span>BOLT PATTERN</span><b>{design.boltHoleCount} × {design.pcdMm.toFixed(1)}</b></div>
+            </> : view === 'SIDE' ? <>
+              <div className="dimension-row"><span>NOMINAL WIDTH</span><b>{(design.widthInches * 25.4).toFixed(1)} mm</b></div>
+              <div className="dimension-row"><span>OFFSET / ET</span><b>{design.offsetMm > 0 ? '+' : ''}{design.offsetMm} mm</b></div>
+              <div className="dimension-row"><span>EST. BACKSPACING</span><b>{(design.widthInches * 25.4 / 2 + design.offsetMm).toFixed(1)} mm</b></div>
+              <div className="dimension-row"><span>OUTER / INNER LIP</span><b>{design.outerLipDepthMm} / {design.innerLipDepthMm} mm</b></div>
+            </> : <>
+              <div className="dimension-row"><span>PCD / BOLT CIRCLE</span><b>{design.pcdMm.toFixed(1)} mm</b></div>
+              <div className="dimension-row"><span>CENTER BORE</span><b>{design.centerBoreMm.toFixed(1)} mm</b></div>
+              <div className="dimension-row"><span>BOLT HOLES</span><b>{design.boltHoleCount} × Ø{design.boltHoleDiameterMm.toFixed(1)}</b></div>
+              <div className="dimension-row"><span>MOUNTING PAD DEPTH</span><b>{design.mountingPadDepth.toFixed(3)} preview</b></div>
+            </>}
+            <div className="dimension-disclaimer">Nominal inputs and preview estimates only. Verify against controlled engineering drawings before manufacture.</div>
+          </aside>}
           <div className="view-caption"><b>01</b><span>FORGED ALUMINIUM<br/><small>PARAMETRIC MONOBLOCK</small></span></div>
         </section>
       </section>

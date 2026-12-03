@@ -62,6 +62,44 @@ export function clampDesign(design: WheelDesign): WheelDesign {
   };
 }
 
+export function validateWheelDesign(design: WheelDesign): string[] {
+  const errors: string[] = [];
+  const nodeIds = new Set<string>();
+
+  for (const node of design.nodes) {
+    if (nodeIds.has(node.id)) errors.push(`Duplicate node ID: ${node.id}`);
+    nodeIds.add(node.id);
+    if (!Number.isFinite(node.point.x) || !Number.isFinite(node.point.y)) {
+      errors.push(`Node ${node.id} has non-finite coordinates`);
+    }
+    if (node.point.x < -0.35 || node.point.x > 0.35 || node.point.y < 0.15 || node.point.y > 1.05) {
+      errors.push(`Node ${node.id} is outside the editable face boundary`);
+    }
+    if (!Number.isFinite(node.width) || node.width < 0.025 || node.width > 0.3) {
+      errors.push(`Node ${node.id} has an invalid width`);
+    }
+  }
+
+  for (const branch of design.branches) {
+    if (branch.nodeIds.length < 2) errors.push(`Branch ${branch.id} needs at least two nodes`);
+    for (const id of branch.nodeIds) {
+      if (!nodeIds.has(id)) errors.push(`Branch ${branch.id} references missing node ${id}`);
+    }
+    const points = branch.nodeIds
+      .map((id) => design.nodes.find((node) => node.id === id)?.point)
+      .filter((point): point is Vec2 => Boolean(point));
+    for (let index = 1; index < points.length; index += 1) {
+      if (Math.hypot(points[index].x - points[index - 1].x, points[index].y - points[index - 1].y) < 0.01) {
+        errors.push(`Branch ${branch.id} contains coincident adjacent nodes`);
+        break;
+      }
+    }
+  }
+
+  if (design.innerRadius >= design.outerRadius) errors.push('Inner radius must be smaller than outer radius');
+  return [...new Set(errors)];
+}
+
 export function updateNodePoint(
   design: WheelDesign,
   nodeId: string,

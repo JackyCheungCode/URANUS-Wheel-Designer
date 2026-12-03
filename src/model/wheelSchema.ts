@@ -19,6 +19,8 @@ export type WheelDesign = {
   diameterInches: number;
   spokeCount: number;
   faceDepth: number;
+  spokeThickness: number;
+  edgeRadius: number;
   outerRadius: number;
   innerRadius: number;
   hubRadius: number;
@@ -34,6 +36,8 @@ export const splitFiveSpokeDefault: WheelDesign = {
   diameterInches: 20,
   spokeCount: 5,
   faceDepth: 0.72,
+  spokeThickness: 0.16,
+  edgeRadius: 0.012,
   outerRadius: 1,
   innerRadius: 0.48,
   hubRadius: 0.22,
@@ -57,6 +61,8 @@ export function clampDesign(design: WheelDesign): WheelDesign {
     diameterInches: Math.min(24, Math.max(18, design.diameterInches)),
     spokeCount: Math.min(12, Math.max(3, Math.round(design.spokeCount))),
     faceDepth: Math.min(1.1, Math.max(0.35, design.faceDepth)),
+    spokeThickness: Math.min(0.28, Math.max(0.08, design.spokeThickness)),
+    edgeRadius: Math.min(0.035, Math.max(0.002, design.edgeRadius)),
     outerRadius: Math.min(1.2, Math.max(0.8, design.outerRadius)),
     innerRadius: Math.min(0.7, Math.max(0.3, design.innerRadius)),
     hubRadius: Math.min(0.32, Math.max(0.14, design.hubRadius)),
@@ -66,6 +72,9 @@ export function clampDesign(design: WheelDesign): WheelDesign {
 export function validateWheelDesign(design: WheelDesign): string[] {
   const errors: string[] = [];
   const nodeIds = new Set<string>();
+  if (!Number.isFinite(design.spokeThickness) || design.spokeThickness < 0.08 || design.spokeThickness > 0.28) errors.push('Spoke thickness is outside the supported preview range');
+  if (!Number.isFinite(design.edgeRadius) || design.edgeRadius < 0.002 || design.edgeRadius > 0.035) errors.push('Edge radius is outside the supported preview range');
+  if (design.edgeRadius > design.spokeThickness * 0.25) errors.push('Edge radius must not exceed 25% of spoke thickness');
 
   for (const node of design.nodes) {
     if (nodeIds.has(node.id)) errors.push(`Duplicate node ID: ${node.id}`);

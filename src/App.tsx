@@ -131,6 +131,15 @@ export default function App() {
               <div className="range-labels"><span>FLAT</span><span>DEEP</span></div>
             </div>
             <div className="control-block">
+              <div className="control-heading"><span>SPOKE SECTION THICKNESS</span><b>{design.spokeThickness.toFixed(3)}</b></div>
+              <input type="range" min="0.08" max="0.28" step="0.002" value={design.spokeThickness} onChange={(event) => update({ spokeThickness: Number(event.target.value) })}/>
+              <div className="range-labels"><span>LIGHT</span><span>HEAVY</span></div>
+              <div className="control-heading geometry-subheading"><span>EDGE FILLET RADIUS</span><b>{design.edgeRadius.toFixed(3)}</b></div>
+              <input type="range" min="0.002" max={Math.min(0.035, design.spokeThickness * 0.24)} step="0.001" value={Math.min(design.edgeRadius, design.spokeThickness * 0.24)} onChange={(event) => update({ edgeRadius: Number(event.target.value) })}/>
+              <div className="range-labels"><span>SHARP</span><span>SOFT</span></div>
+              <p className="helper">Section thickness and edge fillet update both front and back bevels. Preview dimensions are normalized, not manufacturing specifications.</p>
+            </div>
+            <div className="control-block">
               <div className="control-heading"><span>EDIT NODE</span><small>LIVE GEOMETRY</small></div>
               <select className="node-select" value={selectedNode?.id ?? ''} onChange={(event) => setSelectedNodeId(event.target.value)}>
                 {design.nodes.map((node) => <option key={node.id} value={node.id}>{node.id.toUpperCase()}</option>)}

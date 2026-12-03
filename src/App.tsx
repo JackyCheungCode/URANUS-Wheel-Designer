@@ -31,6 +31,8 @@ export default function App() {
   const [showBrake, setShowBrake] = useState(true);
   const [showDimensions, setShowDimensions] = useState(true);
   const [quoteOpen, setQuoteOpen] = useState(false);
+  const [inquiryStatus, setInquiryStatus] = useState('');
+  const [inquiryBusy, setInquiryBusy] = useState(false);
   const [customerName, setCustomerName] = useState('');
   const [companyName, setCompanyName] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
@@ -149,43 +151,28 @@ export default function App() {
     URL.revokeObjectURL(url);
   };
 
-  const exportInquiryPackage = (event: FormEvent<HTMLFormElement>) => {
+  const exportInquiryPackage = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (inquiryBusy) return;
+    setInquiryBusy(true);
+    setInquiryStatus('');
     const inquiry = {
       schema: 'uranus-wheel-inquiry',
       schemaVersion: '1.0.0',
-      createdAt: new Date().toISOString(),
-      customer: {
-        name: customerName.trim(),
-        company: companyName.trim(),
-        email: customerEmail.trim(),
-        country: customerCountry.trim(),
-        notes: customerNotes.trim(),
-      },
+      customer: { name: customerName.trim(), company: companyName.trim(), email: customerEmail.trim(), country: customerCountry.trim(), notes: customerNotes.trim() },
       wheelDesign: design,
-      engineeringSummary: {
-        diameterInches: design.diameterInches,
-        widthInches: design.widthInches,
-        offsetMm: design.offsetMm,
-        pcdMm: design.pcdMm,
-        centerBoreMm: design.centerBoreMm,
-        boltHoleCount: design.boltHoleCount,
-        boltHoleDiameterMm: design.boltHoleDiameterMm,
-        finish: design.finish,
-      },
+      engineeringSummary: { diameterInches: design.diameterInches, widthInches: design.widthInches, offsetMm: design.offsetMm, pcdMm: design.pcdMm, centerBoreMm: design.centerBoreMm, boltHoleCount: design.boltHoleCount, boltHoleDiameterMm: design.boltHoleDiameterMm, finish: design.finish },
       previewDiagnostics: { parameterErrors: geometryErrors, geometryIssues },
-      submissionStatus: 'customer-generated-local-package-not-transmitted',
     };
-    const blob = new Blob([JSON.stringify(inquiry, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `uranus-inquiry-${design.id}-${Date.now()}.json`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
-    setQuoteOpen(false);
+    try {
+      const response = await fetch('/api/inquiries', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(inquiry) });
+      const result = await response.json() as { success?: boolean; inquiryId?: string; error?: string };
+      if (!response.ok || !result.success) throw new Error(result.error || 'Inquiry could not be submitted.');
+      setInquiryStatus('Inquiry received. Reference: ' + result.inquiryId);
+      setCustomerNotes('');
+    } catch (error) {
+      setInquiryStatus(error instanceof Error ? error.message : 'Network error. Please try again.');
+    } finally { setInquiryBusy(false); }
   };
 
   const exportPreviewStl = () => {
@@ -507,7 +494,7 @@ export default function App() {
       {quoteOpen && <div className="quote-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setQuoteOpen(false); }}>
         <section className="quote-dialog" role="dialog" aria-modal="true" aria-labelledby="quote-title">
           <div className="quote-dialog-head"><div><span>04 / CUSTOMER CONFIGURATION</span><h2 id="quote-title">Prepare your inquiry.</h2></div><button type="button" onClick={() => setQuoteOpen(false)} aria-label="Close inquiry form">×</button></div>
-          <p className="quote-intro">Your current wheel specification will be attached to a customer inquiry package.</p>
+          <p className="quote-intro">Submit your current wheel specification to the URANUS inquiry system. A reference number will appear after the server confirms storage.</p>
           <form onSubmit={exportInquiryPackage}>
             <label>CONTACT NAME<input required value={customerName} onChange={(event) => setCustomerName(event.target.value)} autoComplete="name" /></label>
             <label>COMPANY<input value={companyName} onChange={(event) => setCompanyName(event.target.value)} autoComplete="organization" /></label>
@@ -515,8 +502,9 @@ export default function App() {
             <label>COUNTRY / REGION<input required value={customerCountry} onChange={(event) => setCustomerCountry(event.target.value)} autoComplete="country-name" /></label>
             <label>PROJECT NOTES<textarea rows={3} value={customerNotes} onChange={(event) => setCustomerNotes(event.target.value)} placeholder="Vehicle, quantity, target delivery, or other requirements"/></label>
             <div className="quote-spec"><b>{design.name}</b><span>{design.diameterInches}" × {design.widthInches.toFixed(1)}J · ET {design.offsetMm > 0 ? '+' : ''}{design.offsetMm} · PCD {design.pcdMm} · {design.boltHoleCount} holes</span></div>
-            <p className="quote-disclaimer">This action downloads an inquiry package to your device. It does not transmit the request to URANUS. Online submission and CRM delivery require a connected backend service.</p>
-            <div className="quote-actions"><button type="button" onClick={() => setQuoteOpen(false)}>CANCEL</button><button type="submit">GENERATE INQUIRY PACKAGE <span>→</span></button></div>
+            {inquiryStatus && <p className={inquiryStatus.startsWith("Inquiry received.") ? "quote-success" : "quote-error"} role="status">{inquiryStatus}</p>}
+            <p className="quote-disclaimer">Your inquiry and design configuration are stored for URANUS sales follow-up. Do not include sensitive personal information in project notes.</p>
+            <div className="quote-actions"><button type="button" onClick={() => setQuoteOpen(false)}>CANCEL</button><button type="submit" disabled={inquiryBusy}>{inquiryBusy ? "SUBMITTING…" : "SUBMIT INQUIRY"} <span>→</span></button></div>
           </form>
         </section>
       </div>}

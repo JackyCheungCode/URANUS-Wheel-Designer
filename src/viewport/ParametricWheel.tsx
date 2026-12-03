@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import type { WheelDesign, Vec2 } from '../model/wheelSchema';
 import {
   createBoltSeatGeometries,
+  createBrakeDiscGeometry,
+  createCaliperEnvelopeGeometry,
   createCenterBoreChamferGeometry,
   createHubFlangeGeometry,
   createInnerLipGeometry,
@@ -28,6 +30,8 @@ export default function ParametricWheel({ design, selectedNodeId, onNodeMove }: 
   const mountingPad = useMemo(() => createMountingPadGeometry(design), [design.pcdMm, design.centerBoreMm, design.boltHoleCount, design.boltHoleDiameterMm, design.mountingPadRadius, design.mountingPadDepth, design.diameterInches, design.outerRadius, design.faceDepth, design.rearReliefDepth, design.offsetMm]);
   const boltSeats = useMemo(() => createBoltSeatGeometries(design), [design.pcdMm, design.boltHoleCount, design.boltHoleDiameterMm, design.boltSeatType, design.boltSeatDepth, design.diameterInches, design.outerRadius, design.mountingPadDepth, design.faceDepth, design.rearReliefDepth, design.offsetMm]);
   const boreChamfer = useMemo(() => createCenterBoreChamferGeometry(design), [design.centerBoreMm, design.centerBoreChamferMm, design.diameterInches, design.outerRadius, design.mountingPadDepth, design.faceDepth, design.rearReliefDepth, design.offsetMm]);
+  const brakeDisc = useMemo(() => createBrakeDiscGeometry(design), [design.brakeDiscDiameterMm, design.brakeDiscThicknessMm, design.diameterInches, design.outerRadius, design.faceDepth, design.mountingPadDepth]);
+  const caliperEnvelope = useMemo(() => createCaliperEnvelopeGeometry(design), [design.brakeDiscDiameterMm, design.caliperRadialDepthMm, design.caliperAxialWidthMm, design.diameterInches, design.outerRadius, design.faceDepth, design.mountingPadDepth]);
   const rimGeometry = useMemo(() => createWheelRimGeometry(design), [design.outerRadius]);
   const lipGeometry = useMemo(() => createInnerLipGeometry(design), [design.innerRadius, design.outerRadius]);
   const junctions = useMemo(() => createSpokeJunctions(design), [design]);
@@ -38,13 +42,15 @@ export default function ParametricWheel({ design, selectedNodeId, onNodeMove }: 
   const barrel = useMemo(() => new THREE.MeshStandardMaterial({
     color: '#202326', metalness: 0.78, roughness: 0.32, side: THREE.DoubleSide,
   }), []);
+  const brakeMaterial = useMemo(() => new THREE.MeshStandardMaterial({ color: '#858b90', metalness: 0.88, roughness: 0.3 }), []);
+  const caliperMaterial = useMemo(() => new THREE.MeshStandardMaterial({ color: '#9b3c31', metalness: 0.35, roughness: 0.42 }), []);
   const nodeRef = useRef<THREE.Mesh>(null);
   const selectedNode = design.nodes.find((node) => node.id === selectedNodeId);
 
   const resources = useMemo(() => ({
-    geometries: [...spokeGeometries, ...rearRibs, rimGeometry, lipGeometry, hubFlange, rearHub, ...junctions.map((item) => item.geometry), mountingPad, ...boltSeats, boreChamfer],
-    materials: [metal, barrel],
-  }), [spokeGeometries, rearRibs, rimGeometry, lipGeometry, hubFlange, rearHub, mountingPad, boltSeats, boreChamfer, junctions, metal, barrel]);
+    geometries: [...spokeGeometries, ...rearRibs, rimGeometry, lipGeometry, hubFlange, rearHub, ...junctions.map((item) => item.geometry), mountingPad, ...boltSeats, boreChamfer, brakeDisc, caliperEnvelope],
+    materials: [metal, barrel, brakeMaterial, caliperMaterial],
+  }), [spokeGeometries, rearRibs, rimGeometry, lipGeometry, hubFlange, rearHub, mountingPad, boltSeats, boreChamfer, brakeDisc, caliperEnvelope, junctions, metal, barrel]);
   const resourcesRef = useRef(resources);
   const mountedRef = useRef(false);
 
@@ -104,6 +110,8 @@ export default function ParametricWheel({ design, selectedNodeId, onNodeMove }: 
       <mesh geometry={mountingPad} material={metal} castShadow receiveShadow />
       {boltSeats.map((geometry, index) => <mesh key={`bolt-seat-${index}`} geometry={geometry} material={barrel} castShadow receiveShadow />)}
       <mesh geometry={boreChamfer} material={barrel} castShadow receiveShadow />
+      <mesh geometry={brakeDisc} material={brakeMaterial} castShadow receiveShadow />
+      <mesh geometry={caliperEnvelope} material={caliperMaterial} castShadow receiveShadow />
       <mesh position={[0, 0, design.faceDepth * 0.13]} material={barrel}>
         <cylinderGeometry args={[design.hubRadius * 0.48, design.hubRadius * 0.48, design.faceDepth * 0.08, 48]} />
       </mesh>

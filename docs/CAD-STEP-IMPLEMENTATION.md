@@ -89,3 +89,21 @@ The editor can currently export two separate STEP prototypes:
 - Barrel: revolved single-solid B-rep with topology-count and bounding-box checks.
 
 Neither file is a complete wheel. The next gate is to define the physical face/hub datum and spoke thickness in millimetres, then build branch profiles and fuse them into the barrel and mounting interface. A successful CI build does not yet prove browser WASM execution or independent CAD application import.
+
+
+### Implemented: parametric spoke-branch B-rep prototype
+
+- Added a CAD worker request that reads the active `WheelDesign` branch topology and Bézier node/handle data. Each branch is sampled as a cubic Bézier centreline, with node widths interpolated along the curve; the offset boundaries are assembled into a closed 2D profile.
+- Each profile is converted to a Replicad sketch and extruded into its own OpenCascade solid. STEP export uses the Replicad assembly exporter with explicit `MM` model/export units and branch component names.
+- The worker rejects missing node references, insufficient samples, non-finite or negligible-area profiles, detected outline self-intersections, failed solid creation, and thickness/bounding checks.
+- The current design schema does not define an engineering face datum or physical spoke thickness. For this prototype only, radial coordinates are mapped against nominal wheel radius, while axial thickness and face datum use an explicitly provisional 100 mm per preview axial unit. The resulting default spoke thickness is therefore a prototype mapping, not an approved manufacturing dimension.
+- Branches are exported as separate named assembly components. They are **not fused to one another, the mounting interface, or the barrel**; this avoids silently accepting coincident split-junction geometry as a valid boolean union.
+- The editor exposes `STEP · SPOKE BRANCHES`. This export is a geometry-development prototype, not a complete wheel.
+
+### Next CAD integration gate
+
+1. Define a controlled physical datum and millimetre parameters for face position, spoke thickness, and hub geometry.
+2. Resolve shared split-node topology into a single watertight spoke network rather than overlapping branch solids.
+3. Create the hub as a physical B-rep and perform validated spoke-to-hub and spoke-to-barrel unions.
+4. Resolve branch-to-barrel gaps/intersections and verify boolean result solid count and volume.
+5. Add browser runtime tests, STEP round-trip checks, and independent CAD application verification.

@@ -5,30 +5,32 @@ Independent web application for parametric forged-wheel design. This repository 
 ## Confirmed product baseline
 
 - First validation model: **Split 5-Spoke**
-- Interaction: **Hybrid mode (C)** — preset selection, direct 3D node editing, and numeric parameters are intended to remain synchronized.
-- Device priority: desktop first; tablet and mobile supported.
+- Interaction: **Hybrid mode (C)** — preset selection, direct 3D node editing, and numeric parameters.
+- Device priority: desktop first; tablet and mobile compatibility is part of the V1.0 scope.
 - Frontend: React + TypeScript + Vite
 - 3D: Three.js, React Three Fiber, Drei
-- State: React state in the current prototype; Zustand is reserved for the shared editor store.
+- Current editor state: React state; Zustand remains available for a future shared editor store.
 
 ## Implemented
 
-- Vite/React/TypeScript application scaffold.
+- React/TypeScript/Vite application scaffold.
 - Responsive editor shell with Design, Geometry and Finish tabs.
-- Parametric wheel design schema with node and branch identifiers.
+- Parametric design schema with node and branch identifiers.
 - Split 5-Spoke preset represented by a shared junction and two rim branches.
-- Geometry generation from branch polylines using bevelled Three.js extrusion meshes.
-- Live controls for diameter, repeated spoke-sector count, face depth, node X/Y coordinates and material color.
-- Direct 3D translation gizmo for the selected spoke node, synchronized with the design graph.
-- Front and side camera presets, orbit rotation and zoom.
+- Branch geometry generated from per-node width values and bevelled Three.js extrusion.
+- Live controls for diameter, repeated spoke-sector count, face depth, node X/Y coordinates, node width and material color.
+- Direct 3D translation gizmo for the selected node, synchronized with the design graph.
+- Basic structural geometry validation for duplicate node IDs, missing branch references, coordinate bounds, node widths, adjacent coincident nodes and radius ordering.
+- GitHub Actions workflow running dependency installation, TypeScript checks and Vite production build.
 
 ## Current limitations / next implementation
 
-- The selected node can be translated directly in the 3D viewport with a constrained transform gizmo or adjusted precisely with numeric sliders.
-- Branch width is currently averaged along each branch; per-node variable-width interpolation is a follow-up.
-- Add validation for self-intersection, spoke-to-rim clearance, minimum section thickness and manufacturability.
-- Add undo/redo, project persistence, export and quote workflow.
-- Verify the production build and responsive behavior in browser/device testing before deployment.
+- Width values are applied at each branch node, but the branch outline is still a polygonal offset; smooth width interpolation and robust miter/junction handling remain future work.
+- Current validation is structural only. It does not yet certify self-intersection, spoke-to-rim clearance, minimum section thickness, stress, fatigue or manufacturability.
+- Changing spoke count repeats the current Split 5-Spoke branch topology; it does not generate independently authored 6/7/8-spoke designs.
+- Wheel diameter is currently configuration metadata; preview geometry is normalized and does not yet represent a manufacturing-scale dimensional model.
+- Add curve handles, node/branch creation and deletion, undo/redo, project persistence, CAD export and quote workflow.
+- Complete browser and device interaction testing before deployment.
 
 ## Development
 
@@ -40,9 +42,9 @@ npm run build
 
 ## Model architecture
 
-- `src/model/wheelSchema.ts`: editable design graph and parameter constraints.
+- `src/model/wheelSchema.ts`: editable design graph, constraints and structural validation.
 - `src/model/spokeGeometry.ts`: branch-to-mesh geometry generation.
 - `src/viewport/ParametricWheel.tsx`: Three.js scene assembly.
-- `src/App.tsx`: current editor controls and application layout.
+- `src/App.tsx`: editor controls and application layout.
 
 The design graph is kept separate from render meshes so Monoblock, 2-Piece and 3-Piece constructions can share the editor foundation.

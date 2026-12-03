@@ -21,6 +21,8 @@ export type WheelDesign = {
   faceDepth: number;
   spokeThickness: number;
   edgeRadius: number;
+  rearReliefDepth: number;
+  rearRibWidth: number;
   outerRadius: number;
   innerRadius: number;
   hubRadius: number;
@@ -38,6 +40,8 @@ export const splitFiveSpokeDefault: WheelDesign = {
   faceDepth: 0.72,
   spokeThickness: 0.16,
   edgeRadius: 0.012,
+  rearReliefDepth: 0.018,
+  rearRibWidth: 0.18,
   outerRadius: 1,
   innerRadius: 0.48,
   hubRadius: 0.22,
@@ -63,6 +67,8 @@ export function clampDesign(design: WheelDesign): WheelDesign {
     faceDepth: Math.min(1.1, Math.max(0.35, design.faceDepth)),
     spokeThickness: Math.min(0.28, Math.max(0.08, design.spokeThickness)),
     edgeRadius: Math.min(0.035, Math.max(0.002, Math.min(design.edgeRadius, design.spokeThickness * 0.24))),
+    rearReliefDepth: Math.min(0.045, Math.max(0.006, design.rearReliefDepth)),
+    rearRibWidth: Math.min(0.3, Math.max(0.08, design.rearRibWidth)),
     outerRadius: Math.min(1.2, Math.max(0.8, design.outerRadius)),
     innerRadius: Math.min(0.7, Math.max(0.3, design.innerRadius)),
     hubRadius: Math.min(0.32, Math.max(0.14, design.hubRadius)),
@@ -75,6 +81,8 @@ export function validateWheelDesign(design: WheelDesign): string[] {
   if (!Number.isFinite(design.spokeThickness) || design.spokeThickness < 0.08 || design.spokeThickness > 0.28) errors.push('Spoke thickness is outside the supported preview range');
   if (!Number.isFinite(design.edgeRadius) || design.edgeRadius < 0.002 || design.edgeRadius > 0.035) errors.push('Edge radius is outside the supported preview range');
   if (design.edgeRadius > design.spokeThickness * 0.25) errors.push('Edge radius must not exceed 25% of spoke thickness');
+  if (!Number.isFinite(design.rearReliefDepth) || design.rearReliefDepth < 0.006 || design.rearReliefDepth > 0.045) errors.push('Rear relief depth is outside the preview range');
+  if (!Number.isFinite(design.rearRibWidth) || design.rearRibWidth < 0.08 || design.rearRibWidth > 0.3) errors.push('Rear rib width is outside the preview range');
 
   for (const node of design.nodes) {
     if (nodeIds.has(node.id)) errors.push(`Duplicate node ID: ${node.id}`);

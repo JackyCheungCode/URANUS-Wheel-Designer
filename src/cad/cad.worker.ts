@@ -22,7 +22,12 @@ async function initializeKernel(): Promise<void> {
   await kernelReady;
 }
 
-self.addEventListener('message', async (event: MessageEvent<CadRequest>) => {
+const workerScope = self as unknown as {
+  addEventListener: (type: 'message', listener: (event: MessageEvent<CadRequest>) => void) => void;
+  postMessage: (message: CadResponse, transfer?: Transferable[]) => void;
+};
+
+workerScope.addEventListener('message', async (event: MessageEvent<CadRequest>) => {
   const request = event.data;
   if (!request || request.type !== 'kernel-smoke-test' || typeof request.id !== 'string') return;
 
@@ -40,13 +45,13 @@ self.addEventListener('message', async (event: MessageEvent<CadRequest>) => {
       mimeType: 'application/step',
       bytes,
     };
-    self.postMessage(response, [bytes]);
+    workerScope.postMessage(response, [bytes]);
   } catch (error) {
     const response: CadResponse = {
       id: request.id,
       ok: false,
       error: error instanceof Error ? error.message : 'OpenCascade CAD kernel initialization or STEP export failed.',
     };
-    self.postMessage(response);
+    workerScope.postMessage(response);
   }
 });

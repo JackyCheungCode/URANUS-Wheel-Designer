@@ -100,13 +100,13 @@ const validateWheelPayload = (wheel: Record<string, unknown>): string | null => 
     nodeIds.add(item.id);
     if (!item.point || typeof item.point !== 'object') return 'Wheel node coordinates are missing.';
     const point = item.point as Record<string, unknown>;
-    if (!isFiniteInRange(point.x, -2, 2) || !isFiniteInRange(point.y, -2, 2)) return 'Wheel node coordinates are outside the supported preview range.';
-    if (!isFiniteInRange(item.width, 0.005, 0.5)) return 'Wheel node width is outside the supported preview range.';
+    if (!isFiniteInRange(point.x, -0.35, 0.35) || !isFiniteInRange(point.y, 0.15, 1.05)) return 'Wheel node coordinates are outside the editable face boundary.';
+    if (!isFiniteInRange(item.width, 0.025, 0.3)) return 'Wheel node width is outside the supported preview range.';
     if (!['hub', 'split', 'rim'].includes(String(item.kind))) return 'Wheel node has an unsupported kind.';
     if (item.handle !== undefined) {
       if (!item.handle || typeof item.handle !== 'object') return 'Wheel node handle is invalid.';
       const handle = item.handle as Record<string, unknown>;
-      if (!isFiniteInRange(handle.x, -2, 2) || !isFiniteInRange(handle.y, -2, 2)) return 'Wheel node handle is outside the supported preview range.';
+      if (!isFiniteInRange(handle.x, -0.3, 0.3) || !isFiniteInRange(handle.y, -0.3, 0.3)) return 'Wheel node handle is outside the supported preview range.';
     }
   }
   const branchIds = new Set<string>();
@@ -118,6 +118,14 @@ const validateWheelPayload = (wheel: Record<string, unknown>): string | null => 
     if (!Array.isArray(item.nodeIds) || item.nodeIds.length < 2 || item.nodeIds.length > 100) return 'Each wheel branch must reference at least two nodes.';
     if (item.nodeIds.some((id) => typeof id !== 'string' || !nodeIds.has(id))) return 'A wheel branch references an unknown node.';
     if (new Set(item.nodeIds).size !== item.nodeIds.length) return 'A wheel branch cannot reference the same node more than once.';
+    const branchNodes = item.nodeIds.map((id) => wheel.nodes.find((node) => (node as Record<string, unknown>).id === id) as Record<string, unknown>);
+    for (let index = 1; index < branchNodes.length; index += 1) {
+      const previous = branchNodes[index - 1].point as Record<string, number>;
+      const current = branchNodes[index].point as Record<string, number>;
+      if (Math.hypot(current.x - previous.x, current.y - previous.y) < 0.01) {
+        return 'A wheel branch contains coincident adjacent nodes.';
+      }
+    }
   }
   return null;
 };

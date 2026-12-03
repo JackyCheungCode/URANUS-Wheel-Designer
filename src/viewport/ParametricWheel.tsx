@@ -1,15 +1,20 @@
-import { useMemo } from 'react';
+import { TransformControls } from '@react-three/drei';
+import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import type { WheelDesign } from '../model/wheelSchema';
+import type { WheelDesign, Vec2 } from '../model/wheelSchema';
 import {
   createInnerLipGeometry,
   createSpokeGeometries,
   createWheelRimGeometry,
 } from '../model/spokeGeometry';
 
-type Props = { design: WheelDesign };
+type Props = {
+  design: WheelDesign;
+  selectedNodeId: string;
+  onNodeMove: (point: Vec2) => void;
+};
 
-export default function ParametricWheel({ design }: Props) {
+export default function ParametricWheel({ design, selectedNodeId, onNodeMove }: Props) {
   const spokeGeometries = useMemo(() => createSpokeGeometries(design), [design]);
   const rimGeometry = useMemo(() => createWheelRimGeometry(design), [design.outerRadius]);
   const lipGeometry = useMemo(() => createInnerLipGeometry(design), [design.innerRadius, design.outerRadius]);
@@ -19,6 +24,13 @@ export default function ParametricWheel({ design }: Props) {
   const barrel = useMemo(() => new THREE.MeshStandardMaterial({
     color: '#202326', metalness: 0.78, roughness: 0.32, side: THREE.DoubleSide,
   }), []);
+  const nodeRef = useRef<THREE.Mesh>(null);
+  const selectedNode = design.nodes.find((node) => node.id === selectedNodeId);
+
+  const syncNodePosition = () => {
+    const position = nodeRef.current?.position;
+    if (position) onNodeMove({ x: position.x, y: position.y });
+  };
 
   return (
     <group rotation={[Math.PI / 2, 0, 0]}>
@@ -52,6 +64,18 @@ export default function ParametricWheel({ design }: Props) {
           </mesh>
         );
       })}
+      {selectedNode && (
+        <TransformControls mode="translate" space="local" showZ={false} onObjectChange={syncNodePosition}>
+          <mesh
+            ref={nodeRef}
+            position={[selectedNode.point.x, selectedNode.point.y, design.faceDepth * 0.2]}
+            renderOrder={10}
+          >
+            <sphereGeometry args={[0.045, 20, 20]} />
+            <meshBasicMaterial color="#d18b45" depthTest={false} />
+          </mesh>
+        </TransformControls>
+      )}
     </group>
   );
 }

@@ -100,3 +100,26 @@ export function runWheelBarrelStep(design: WheelDesign): Promise<{ fileName: str
     }
   });
 }
+
+
+/** Builds the current parametric spoke branches as separate B-rep assembly solids. */
+export function runSpokeBranchPrototypeStep(design: WheelDesign): Promise<{ fileName: string; mimeType: string; blob: Blob; description: string }> {
+  const id = `cad-spokes-${Date.now()}-${++requestSequence}`;
+  return new Promise((resolve, reject) => {
+    pending.set(id, {
+      resolve: (response) => resolve({
+        fileName: response.fileName,
+        mimeType: response.mimeType,
+        blob: new Blob([response.bytes], { type: response.mimeType }),
+        description: response.description ?? 'Spoke branch prototype STEP exported.',
+      }),
+      reject,
+    });
+    try {
+      getWorker().postMessage({ id, type: 'wheel-spoke-prototype-step', design });
+    } catch (error) {
+      pending.delete(id);
+      reject(error instanceof Error ? error : new Error('Unable to start CAD worker.'));
+    }
+  });
+}

@@ -77,3 +77,26 @@ export function runWheelInterfaceStep(design: WheelDesign): Promise<{ fileName: 
     }
   });
 }
+
+
+/** Builds and exports the revolved barrel-section prototype in millimetres. */
+export function runWheelBarrelStep(design: WheelDesign): Promise<{ fileName: string; mimeType: string; blob: Blob; description: string }> {
+  const id = `cad-barrel-${Date.now()}-${++requestSequence}`;
+  return new Promise((resolve, reject) => {
+    pending.set(id, {
+      resolve: (response) => resolve({
+        fileName: response.fileName,
+        mimeType: response.mimeType,
+        blob: new Blob([response.bytes], { type: response.mimeType }),
+        description: response.description ?? 'Barrel prototype STEP exported.',
+      }),
+      reject,
+    });
+    try {
+      getWorker().postMessage({ id, type: 'wheel-barrel-step', design });
+    } catch (error) {
+      pending.delete(id);
+      reject(error instanceof Error ? error : new Error('Unable to start CAD worker.'));
+    }
+  });
+}

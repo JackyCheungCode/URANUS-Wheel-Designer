@@ -291,7 +291,7 @@ export function createMountingPadGeometry(design: WheelDesign): THREE.ExtrudeGeo
     bevelThickness: 0.003,
     curveSegments: 48,
   });
-  geometry.translate(0, 0, -design.faceDepth * 0.1 - design.mountingPadDepth - design.rearReliefDepth * 0.25);
+  geometry.translate(0, 0, -design.faceDepth * 0.1 - design.mountingPadDepth - design.rearReliefDepth * 0.25 + design.offsetMm * scale / 1);
   geometry.computeVertexNormals();
   return geometry;
 }
@@ -323,7 +323,7 @@ export function createBoltSeatGeometries(design: WheelDesign): THREE.LatheGeomet
     const geometry = new THREE.LatheGeometry(profile, 40);
     geometry.rotateX(Math.PI / 2);
     const angle = (index / design.boltHoleCount) * Math.PI * 2;
-    geometry.translate(Math.cos(angle) * pitchRadius, Math.sin(angle) * pitchRadius, padBackZ + 0.0005);
+    geometry.translate(Math.cos(angle) * pitchRadius, Math.sin(angle) * pitchRadius, padBackZ + 0.0005 + design.offsetMm * scale);
     geometry.computeVertexNormals();
     return geometry;
   });
@@ -334,6 +334,6 @@ export function createCenterBoreChamferGeometry(design: WheelDesign): THREE.Toru
   const boreRadius = design.centerBoreMm * scale / 2;
   const chamferRadius = design.centerBoreChamferMm * scale;
   const geometry = new THREE.TorusGeometry(boreRadius + chamferRadius * 0.28, Math.max(0.0015, chamferRadius * 0.18), 10, 64);
-  geometry.translate(0, 0, -design.faceDepth * 0.1 - design.mountingPadDepth - design.rearReliefDepth * 0.25 + 0.001);
+  geometry.translate(0, 0, -design.faceDepth * 0.1 - design.mountingPadDepth - design.rearReliefDepth * 0.25 + 0.001 + design.offsetMm * scale);
   return geometry;
 }

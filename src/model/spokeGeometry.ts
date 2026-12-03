@@ -334,7 +334,6 @@ export function createCenterBoreChamferGeometry(design: WheelDesign): THREE.Toru
   const boreRadius = design.centerBoreMm * scale / 2;
   const chamferRadius = design.centerBoreChamferMm * scale;
   const geometry = new THREE.TorusGeometry(boreRadius + chamferRadius * 0.28, Math.max(0.0015, chamferRadius * 0.18), 10, 64);
-  geometry.rotateX(Math.PI / 2);
   geometry.translate(0, 0, -design.faceDepth * 0.1 - design.mountingPadDepth - design.rearReliefDepth * 0.25 + 0.001);
   return geometry;
 }

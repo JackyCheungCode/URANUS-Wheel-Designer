@@ -1,11 +1,12 @@
 import opencascade from 'replicad-opencascadejs';
 import wasmUrl from 'replicad-opencascadejs/wasm?url';
-import { drawCircle, makeBaseBox, setOC, type Shape3D } from 'replicad';
+import { drawCircle, makeBaseBox, setOC, Sketcher, type Shape3D } from 'replicad';
 import type { WheelDesign } from '../model/wheelSchema';
 
 type CadRequest =
   | { id: string; type: 'kernel-smoke-test' }
-  | { id: string; type: 'wheel-interface-step'; design: WheelDesign };
+  | { id: string; type: 'wheel-interface-step'; design: WheelDesign }
+  | { id: string; type: 'wheel-barrel-step'; design: WheelDesign };
 type CadResponse =
   | { id: string; ok: true; fileName: string; mimeType: string; bytes: ArrayBuffer; description?: string }
   | { id: string; ok: false; error: string };
@@ -33,7 +34,7 @@ const workerScope = self as unknown as {
 workerScope.addEventListener('message', async (event: MessageEvent<CadRequest>) => {
   const request = event.data;
   if (!request || typeof request.id !== 'string') return;
-  if (request.type !== 'kernel-smoke-test' && request.type !== 'wheel-interface-step') return;
+  if (request.type !== 'kernel-smoke-test' && request.type !== 'wheel-interface-step' && request.type !== 'wheel-barrel-step') return;
 
   try {
     await initializeKernel();
@@ -41,7 +42,42 @@ workerScope.addEventListener('message', async (event: MessageEvent<CadRequest>) 
     let solid;
     let fileName: string;
     let description: string | undefined;
-    if (request.type === 'kernel-smoke-test') {
+    if (request.type === 'wheel-barrel-step') {
+      const design = request.design;
+      const outerRadiusMm = design.diameterInches * 25.4 / 2;
+      const wallMm = design.barrelWallThicknessMm;
+      const innerRadiusMm = outerRadiusMm - wallMm;
+      const halfWidthMm = design.widthInches * 25.4 / 2;
+      const lipDepthMm = design.outerLipDepthMm;
+      const innerLipDepthMm = design.innerLipDepthMm;
+      const dropDepthMm = design.dropCenterDepthMm;
+      const dropHalfWidthMm = design.dropCenterWidthMm / 2;
+      const dropRadiusMm = outerRadiusMm - dropDepthMm;
+      if (![outerRadiusMm, innerRadiusMm, halfWidthMm, lipDepthMm, innerLipDepthMm, dropDepthMm, dropHalfWidthMm].every(Number.isFinite) ||
+          innerRadiusMm <= 0 || dropRadiusMm <= innerRadiusMm ||
+          lipDepthMm + innerLipDepthMm >= halfWidthMm * 2 ||
+          dropHalfWidthMm >= halfWidthMm - Math.max(lipDepthMm, innerLipDepthMm)) {
+        throw new Error('Barrel section dimensions are invalid or overlap.');
+      }
+      const sketcher = new Sketcher('XZ');
+      const profile = sketcher
+        .movePointerTo([innerRadiusMm, -halfWidthMm])
+        .lineTo([outerRadiusMm, -halfWidthMm])
+        .lineTo([outerRadiusMm, -halfWidthMm + lipDepthMm])
+        .lineTo([dropRadiusMm, -halfWidthMm + lipDepthMm])
+        .lineTo([dropRadiusMm, -dropHalfWidthMm])
+        .lineTo([outerRadiusMm, -dropHalfWidthMm])
+        .lineTo([outerRadiusMm, dropHalfWidthMm])
+        .lineTo([dropRadiusMm, dropHalfWidthMm])
+        .lineTo([dropRadiusMm, halfWidthMm - innerLipDepthMm])
+        .lineTo([outerRadiusMm, halfWidthMm - innerLipDepthMm])
+        .lineTo([outerRadiusMm, halfWidthMm])
+        .lineTo([innerRadiusMm, halfWidthMm])
+        .close();
+      solid = profile.revolve([0, 0, 1], { origin: [0, 0, 0] });
+      fileName = `uranus-${design.id}-barrel-prototype.step`;
+      description = `Parametric barrel B-rep in millimetres: nominal Ø${(outerRadiusMm * 2).toFixed(2)} mm, width ${ (halfWidthMm * 2).toFixed(2)} mm, wall ${wallMm.toFixed(2)} mm. Prototype section only; not a standards-certified J-profile or complete wheel.`;
+    } else if (request.type === 'kernel-smoke-test') {
       // Deliberately exports a calibration primitive only. This is not wheel geometry.
       solid = makeBaseBox(10, 10, 10);
       fileName = 'uranus-cad-kernel-calibration-10mm.step';

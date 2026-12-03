@@ -23,3 +23,5 @@
 .mounting-interface-note{font-size:9px;line-height:1.7;color:#8b8f90}
 
 .seat-choice button{font-size:8px;letter-spacing:.04em}
+
+.fitment-readout{display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding:12px;background:#eeefed;font:8px 'DM Mono',monospace;letter-spacing:.06em;color:#777}.fitment-readout b{font:600 13px Manrope;color:#202326;letter-spacing:0}

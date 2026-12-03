@@ -2,7 +2,7 @@ import { Canvas } from '@react-three/fiber';
 import { ContactShadows, Environment, OrbitControls } from '@react-three/drei';
 import { useMemo, useState } from 'react';
 import ParametricWheel from './viewport/ParametricWheel';
-import { analyzeSpokeGeometry } from './model/spokeGeometry';
+import { analyzeSpokeGeometry, getBrakeClearanceMm } from './model/spokeGeometry';
 import {
   addBranchToDesign,
   addNodeToBranch,
@@ -151,6 +151,19 @@ export default function App() {
               <p className="helper">Section thickness and edge fillet update both front and back bevels. Preview dimensions are normalized, not manufacturing specifications.</p>
             </div>
             <div className="control-block">
+              <div className="control-heading"><span>BRAKE PACKAGE</span><small>CALIPER ENVELOPE PREVIEW</small></div>
+              <div className="control-heading"><span>BRAKE DISC DIAMETER</span><b>{design.brakeDiscDiameterMm} mm</b></div>
+              <input type="range" min="250" max="420" step="5" value={design.brakeDiscDiameterMm} onChange={(event) => update({ brakeDiscDiameterMm: Number(event.target.value) })}/>
+              <div className="control-heading geometry-subheading"><span>DISC THICKNESS</span><b>{design.brakeDiscThicknessMm} mm</b></div>
+              <input type="range" min="18" max="45" step="1" value={design.brakeDiscThicknessMm} onChange={(event) => update({ brakeDiscThicknessMm: Number(event.target.value) })}/>
+              <div className="control-heading geometry-subheading"><span>CALIPER RADIAL DEPTH</span><b>{design.caliperRadialDepthMm} mm</b></div>
+              <input type="range" min="40" max="100" step="1" value={design.caliperRadialDepthMm} onChange={(event) => update({ caliperRadialDepthMm: Number(event.target.value) })}/>
+              <div className="control-heading geometry-subheading"><span>CALIPER AXIAL WIDTH</span><b>{design.caliperAxialWidthMm} mm</b></div>
+              <input type="range" min="25" max="65" step="1" value={design.caliperAxialWidthMm} onChange={(event) => update({ caliperAxialWidthMm: Number(event.target.value) })}/>
+              <div className="brake-clearance-readout"><span>EST. RADIAL CLEARANCE</span><b>{getBrakeClearanceMm(design).toFixed(1)} mm</b><small>{getBrakeClearanceMm(design) < 0 ? 'POTENTIAL ENVELOPE INTERFERENCE' : getBrakeClearanceMm(design) < 3 ? 'LOW CLEARANCE — REVIEW' : 'PREVIEW CLEARANCE'}</small></div>
+              <p className="helper">Simplified bounding-box envelope. Does not model caliper shape, mounting bracket, spoke-side clearance, rotor hat offset or dynamic tolerances. Not a brake fitment certification.</p>
+            </div>
+            <div className="control-block">
               <div className="control-heading"><span>REAR FACE ARCHITECTURE</span><small>BACK-SIDE DETAIL</small></div>
               <div className="control-heading"><span>RELIEF OFFSET</span><b>{design.rearReliefDepth.toFixed(3)}</b></div>
               <input type="range" min="0.006" max="0.045" step="0.001" value={design.rearReliefDepth} onChange={(event) => update({ rearReliefDepth: Number(event.target.value) })}/>
@@ -262,7 +275,7 @@ export default function App() {
             <ContactShadows position={[0, -1.2, 0]} opacity={0.22} scale={5} blur={2.5}/>
             <OrbitControls enablePan={false} minDistance={2.5} maxDistance={8}/>
           </Canvas>
-          <div className="viewport-bottom"><span>DRAG TO ROTATE</span><span>SCROLL TO ZOOM</span><span>MODEL / SPLIT-5 · MOUNTING INTERFACE</span></div>
+          <div className="viewport-bottom"><span>DRAG TO ROTATE</span><span>SCROLL TO ZOOM</span><span>MODEL / SPLIT-5 · BRAKE ENVELOPE</span></div>
           <div className="view-caption"><b>01</b><span>FORGED ALUMINIUM<br/><small>PARAMETRIC MONOBLOCK</small></span></div>
         </section>
       </section>

@@ -3,6 +3,8 @@ import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import type { WheelDesign, Vec2 } from '../model/wheelSchema';
 import {
+  createBoltSeatGeometries,
+  createCenterBoreChamferGeometry,
   createHubFlangeGeometry,
   createInnerLipGeometry,
   createMountingPadGeometry,
@@ -24,6 +26,8 @@ export default function ParametricWheel({ design, selectedNodeId, onNodeMove }: 
   const rearRibs = useMemo(() => createRearRibGeometries(design), [design]);
   const rearHub = useMemo(() => createRearHubGeometry(design), [design.hubRadius]);
   const mountingPad = useMemo(() => createMountingPadGeometry(design), [design.pcdMm, design.centerBoreMm, design.boltHoleCount, design.boltHoleDiameterMm, design.mountingPadRadius, design.mountingPadDepth, design.diameterInches, design.outerRadius, design.faceDepth, design.rearReliefDepth]);
+  const boltSeats = useMemo(() => createBoltSeatGeometries(design), [design.pcdMm, design.boltHoleCount, design.boltHoleDiameterMm, design.boltSeatType, design.boltSeatDepth, design.diameterInches, design.outerRadius, design.mountingPadDepth, design.faceDepth, design.rearReliefDepth]);
+  const boreChamfer = useMemo(() => createCenterBoreChamferGeometry(design), [design.centerBoreMm, design.centerBoreChamferMm, design.diameterInches, design.outerRadius, design.mountingPadDepth, design.faceDepth, design.rearReliefDepth]);
   const rimGeometry = useMemo(() => createWheelRimGeometry(design), [design.outerRadius]);
   const lipGeometry = useMemo(() => createInnerLipGeometry(design), [design.innerRadius, design.outerRadius]);
   const junctions = useMemo(() => createSpokeJunctions(design), [design]);
@@ -38,9 +42,9 @@ export default function ParametricWheel({ design, selectedNodeId, onNodeMove }: 
   const selectedNode = design.nodes.find((node) => node.id === selectedNodeId);
 
   const resources = useMemo(() => ({
-    geometries: [...spokeGeometries, ...rearRibs, rimGeometry, lipGeometry, hubFlange, rearHub, ...junctions.map((item) => item.geometry), mountingPad],
+    geometries: [...spokeGeometries, ...rearRibs, rimGeometry, lipGeometry, hubFlange, rearHub, ...junctions.map((item) => item.geometry), mountingPad, ...boltSeats, boreChamfer],
     materials: [metal, barrel],
-  }), [spokeGeometries, rearRibs, rimGeometry, lipGeometry, hubFlange, rearHub, mountingPad, junctions, metal, barrel]);
+  }), [spokeGeometries, rearRibs, rimGeometry, lipGeometry, hubFlange, rearHub, mountingPad, boltSeats, boreChamfer, junctions, metal, barrel]);
   const resourcesRef = useRef(resources);
   const mountedRef = useRef(false);
 
@@ -98,6 +102,8 @@ export default function ParametricWheel({ design, selectedNodeId, onNodeMove }: 
       </mesh>
       <mesh geometry={rearHub} position={[0, 0, -design.faceDepth * 0.1 - 0.025]} material={barrel} castShadow receiveShadow />
       <mesh geometry={mountingPad} material={metal} castShadow receiveShadow />
+      {boltSeats.map((geometry, index) => <mesh key={`bolt-seat-${index}`} geometry={geometry} material={barrel} castShadow receiveShadow />)}
+      <mesh geometry={boreChamfer} material={barrel} castShadow receiveShadow />
       <mesh position={[0, 0, design.faceDepth * 0.13]} material={barrel}>
         <cylinderGeometry args={[design.hubRadius * 0.48, design.hubRadius * 0.48, design.faceDepth * 0.08, 48]} />
       </mesh>

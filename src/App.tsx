@@ -6,6 +6,7 @@ import {
   clampDesign,
   splitFiveSpokeDefault,
   updateNodePoint,
+  updateNodeWidth,
   validateWheelDesign,
   type WheelDesign,
 } from './model/wheelSchema';
@@ -26,6 +27,11 @@ export default function App() {
 
   const update = (patch: Partial<WheelDesign>) =>
     setDesign((current) => clampDesign({ ...current, ...patch }));
+
+  const updateSelectedNodeWidth = (value: number) => {
+    if (!selectedNode) return;
+    setDesign((current) => updateNodeWidth(current, selectedNode.id, value));
+  };
 
   const updateSelectedNode = (axis: 'x' | 'y', value: number) => {
     if (!selectedNode) return;
@@ -91,6 +97,8 @@ export default function App() {
                 <input type="range" min="-0.35" max="0.35" step="0.005" value={selectedNode.point.x} onChange={(event) => updateSelectedNode('x', Number(event.target.value))}/>
                 <div className="node-axis"><span>Y POSITION</span><b>{selectedNode.point.y.toFixed(3)}</b></div>
                 <input type="range" min="0.15" max="1.05" step="0.005" value={selectedNode.point.y} onChange={(event) => updateSelectedNode('y', Number(event.target.value))}/>
+                <div className="node-axis"><span>LOCAL WIDTH</span><b>{selectedNode.width.toFixed(3)}</b></div>
+                <input type="range" min="0.025" max="0.3" step="0.005" value={selectedNode.width} onChange={(event) => updateSelectedNodeWidth(Number(event.target.value))}/>
                 <p className="helper">Node coordinates are normalized to the wheel face. Geometry regenerates as values change.</p>
               </>}
             </div>

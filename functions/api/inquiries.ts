@@ -62,8 +62,24 @@ const validateWheelPayload = (wheel: Record<string, unknown>): string | null => 
   for (const [key, min, max] of ranges) {
     if (!isFiniteInRange(wheel[key], min, max)) return `Invalid wheel parameter: ${key}.`;
   }
+  if (wheel.centerBoreMm >= wheel.pcdMm) return 'Center bore must be smaller than PCD.';
   if (!Number.isInteger(wheel.spokeCount) || !Number.isInteger(wheel.boltHoleCount)) {
     return 'Spoke count and bolt-hole count must be whole numbers.';
+  }
+  if (wheel.edgeRadius > wheel.spokeThickness * 0.25) {
+    return 'Edge radius must not exceed 25% of spoke thickness.';
+  }
+  if (wheel.innerRadius >= wheel.outerRadius) {
+    return 'Inner radius must be smaller than outer radius.';
+  }
+  const previewRadialScale = (wheel.outerRadius as number) * 2 / ((wheel.diameterInches as number) * 25.4);
+  const boltCircleEnvelope = ((wheel.pcdMm as number) + (wheel.boltHoleDiameterMm as number)) * previewRadialScale / 2;
+  const centerBoreRadius = (wheel.centerBoreMm as number) * previewRadialScale / 2;
+  if (boltCircleEnvelope > (wheel.mountingPadRadius as number)) {
+    return 'Bolt-hole pattern extends beyond the mounting pad.';
+  }
+  if (centerBoreRadius >= (wheel.mountingPadRadius as number)) {
+    return 'Center bore must fit inside the mounting pad.';
   }
   if (![4, 5, 6, 8].includes(wheel.boltHoleCount as number)) return 'Unsupported bolt-hole count.';
   if (wheel.boltSeatType !== 'conical' && wheel.boltSeatType !== 'spherical') return 'Unsupported bolt-seat type.';
@@ -101,6 +117,7 @@ const validateWheelPayload = (wheel: Record<string, unknown>): string | null => 
     branchIds.add(item.id);
     if (!Array.isArray(item.nodeIds) || item.nodeIds.length < 2 || item.nodeIds.length > 100) return 'Each wheel branch must reference at least two nodes.';
     if (item.nodeIds.some((id) => typeof id !== 'string' || !nodeIds.has(id))) return 'A wheel branch references an unknown node.';
+    if (new Set(item.nodeIds).size !== item.nodeIds.length) return 'A wheel branch cannot reference the same node more than once.';
   }
   return null;
 };

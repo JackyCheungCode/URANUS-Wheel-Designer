@@ -367,7 +367,7 @@ export function createCaliperEnvelopeGeometry(design: WheelDesign): THREE.BoxGeo
   return geometry;
 }
 
-/** Preview-only revolved barrel section. Axial dimensions are scaled against nominal wheel width. */
+/** Structural diagnostic helpers and preview-only revolved barrel section. Axial dimensions are scaled against nominal wheel width. */
 export function createBarrelProfileGeometry(design: WheelDesign): THREE.LatheGeometry {
   const axialLength = (design.widthInches / design.diameterInches) * 0.34;
   const widthMm = design.widthInches * 25.4;

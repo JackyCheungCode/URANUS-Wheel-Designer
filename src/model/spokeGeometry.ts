@@ -231,7 +231,7 @@ export function createSpokeJunctions(design: WheelDesign): SpokeJunction[] {
       return {
         id: node.id,
         geometry,
-        position: [node.point.x, node.point.y, design.faceDepth * 0.105],
+        position: [node.point.x, node.point.y, design.faceDepth * 0.105] as [number, number, number],
       };
     });
 }

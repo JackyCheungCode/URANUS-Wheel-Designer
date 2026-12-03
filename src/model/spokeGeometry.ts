@@ -337,3 +337,32 @@ export function createCenterBoreChamferGeometry(design: WheelDesign): THREE.Toru
   geometry.translate(0, 0, -design.faceDepth * 0.1 - design.mountingPadDepth - design.rearReliefDepth * 0.25 + 0.001 + design.offsetMm * scale);
   return geometry;
 }
+
+export function getBrakeClearanceMm(design: WheelDesign): number {
+  const scale = (design.outerRadius * 2) / (design.diameterInches * 25.4);
+  const barrelInnerRadiusMm = (design.outerRadius * 0.96) / scale;
+  return barrelInnerRadiusMm - (design.brakeDiscDiameterMm / 2 + design.caliperRadialDepthMm);
+}
+
+export function createBrakeDiscGeometry(design: WheelDesign): THREE.CylinderGeometry {
+  const scale = (design.outerRadius * 2) / (design.diameterInches * 25.4);
+  const geometry = new THREE.CylinderGeometry(
+    design.brakeDiscDiameterMm * scale / 2,
+    design.brakeDiscDiameterMm * scale / 2,
+    design.brakeDiscThicknessMm * scale,
+    96,
+  );
+  geometry.rotateX(Math.PI / 2);
+  geometry.translate(0, 0, -design.faceDepth * 0.1 - design.mountingPadDepth - 0.055);
+  return geometry;
+}
+
+export function createCaliperEnvelopeGeometry(design: WheelDesign): THREE.BoxGeometry {
+  const scale = (design.outerRadius * 2) / (design.diameterInches * 25.4);
+  const discRadius = design.brakeDiscDiameterMm * scale / 2;
+  const radialDepth = design.caliperRadialDepthMm * scale;
+  const axialWidth = design.caliperAxialWidthMm * scale;
+  const geometry = new THREE.BoxGeometry(radialDepth, radialDepth * 1.55, axialWidth);
+  geometry.translate(discRadius + radialDepth * 0.42, 0, -design.faceDepth * 0.1 - design.mountingPadDepth - 0.055);
+  return geometry;
+}

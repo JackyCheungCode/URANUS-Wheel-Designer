@@ -211,3 +211,36 @@ export function analyzeSpokeGeometry(design: WheelDesign): GeometryIssue[] {
   }
   return issues;
 }
+
+export type SpokeJunction = {
+  id: string;
+  geometry: THREE.SphereGeometry;
+  position: [number, number, number];
+};
+
+export function createSpokeJunctions(design: WheelDesign): SpokeJunction[] {
+  const unique = new Map(design.nodes.map((node) => [node.id, node]));
+  return [...unique.values()]
+    .filter((node) => node.kind === 'hub' || node.kind === 'rim')
+    .map((node) => {
+      const radius = node.kind === 'hub'
+        ? Math.max(node.width * 0.78, design.hubRadius * 0.34)
+        : Math.max(node.width * 0.82, design.outerRadius * 0.026);
+      const geometry = new THREE.SphereGeometry(1, 32, 20);
+      geometry.scale(radius, radius, Math.max(0.012, design.faceDepth * 0.095));
+      return {
+        id: node.id,
+        geometry,
+        position: [node.point.x, node.point.y, design.faceDepth * 0.105],
+      };
+    });
+}
+
+export function createHubFlangeGeometry(design: WheelDesign): THREE.CylinderGeometry {
+  return new THREE.CylinderGeometry(
+    design.hubRadius * 1.12,
+    design.hubRadius * 1.12,
+    design.faceDepth * 0.105,
+    80,
+  );
+}

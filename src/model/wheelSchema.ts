@@ -4,6 +4,7 @@ export type SpokeNode = {
   id: string;
   point: Vec2;
   width: number;
+  handle?: Vec2;
   kind: 'hub' | 'split' | 'rim';
 };
 
@@ -186,4 +187,16 @@ export function addBranchToDesign(design: WheelDesign, sourceBranchId: string): 
 export function deleteBranchFromDesign(design: WheelDesign, branchId: string): WheelDesign {
   if (design.branches.length <= 1) return design;
   return { ...design, branches: design.branches.filter((branch) => branch.id !== branchId) };
+}
+
+export function updateNodeHandle(design: WheelDesign, nodeId: string, handle: Vec2 | undefined): WheelDesign {
+  return {
+    ...design,
+    nodes: design.nodes.map((node) => node.id === nodeId
+      ? { ...node, handle: handle ? {
+          x: Math.min(0.3, Math.max(-0.3, handle.x)),
+          y: Math.min(0.3, Math.max(-0.3, handle.y)),
+        } : undefined }
+      : node),
+  };
 }

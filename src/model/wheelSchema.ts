@@ -100,6 +100,15 @@ export function validateWheelDesign(design: WheelDesign): string[] {
   return [...new Set(errors)];
 }
 
+export function updateNodeWidth(design: WheelDesign, nodeId: string, width: number): WheelDesign {
+  return {
+    ...design,
+    nodes: design.nodes.map((node) =>
+      node.id === nodeId ? { ...node, width: Math.min(0.3, Math.max(0.025, width)) } : node,
+    ),
+  };
+}
+
 export function updateNodePoint(
   design: WheelDesign,
   nodeId: string,

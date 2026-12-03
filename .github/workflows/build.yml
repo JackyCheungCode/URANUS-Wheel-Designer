@@ -1,4 +1,4 @@
-name: Build and validate (mesh integrity audit)
+name: Build and validate (mesh audit type fix)
 
 on:
   push:

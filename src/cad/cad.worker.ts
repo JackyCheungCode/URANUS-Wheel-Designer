@@ -1,6 +1,6 @@
 import opencascade from 'replicad-opencascadejs';
 import wasmUrl from 'replicad-opencascadejs/wasm?url';
-import { drawCircle, makeBaseBox, setOC } from 'replicad';
+import { drawCircle, makeBaseBox, setOC, type Shape3D } from 'replicad';
 import type { WheelDesign } from '../model/wheelSchema';
 
 type CadRequest =
@@ -58,10 +58,10 @@ workerScope.addEventListener('message', async (event: MessageEvent<CadRequest>) 
         throw new Error('Mounting-interface dimensions are invalid or the bolt pattern does not fit inside the pad.');
       }
       const padBaseZ = -padThicknessMm / 2;
-      let interfaceSolid = drawCircle(padRadiusMm).sketchOnPlane('XY', padBaseZ).extrude(padThicknessMm);
+      let interfaceSolid: Shape3D = drawCircle(padRadiusMm).sketchOnPlane('XY', padBaseZ).extrude(padThicknessMm).asShape3D();
       const cutterStartZ = padBaseZ - 1;
       const cutterLength = padThicknessMm + 2;
-      const centerBoreCutter = drawCircle(boreRadiusMm).sketchOnPlane('XY', cutterStartZ).extrude(cutterLength);
+      const centerBoreCutter = drawCircle(boreRadiusMm).sketchOnPlane('XY', cutterStartZ).extrude(cutterLength).asShape3D();
       interfaceSolid = interfaceSolid.cut(centerBoreCutter);
       for (let index = 0; index < design.boltHoleCount; index += 1) {
         const angle = (index / design.boltHoleCount) * Math.PI * 2;
@@ -70,6 +70,7 @@ workerScope.addEventListener('message', async (event: MessageEvent<CadRequest>) 
         const boltCutter = drawCircle(boltHoleRadiusMm)
           .sketchOnPlane('XY', cutterStartZ)
           .extrude(cutterLength)
+          .asShape3D()
           .translate([x, y, 0]);
         interfaceSolid = interfaceSolid.cut(boltCutter);
       }

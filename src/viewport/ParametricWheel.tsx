@@ -5,6 +5,7 @@ import type { WheelDesign, Vec2 } from '../model/wheelSchema';
 import {
   createBoltSeatGeometries,
   createBrakeDiscGeometry,
+  createBarrelProfileGeometry,
   createCaliperEnvelopeGeometry,
   createCenterBoreChamferGeometry,
   createHubFlangeGeometry,
@@ -32,6 +33,7 @@ export default function ParametricWheel({ design, selectedNodeId, onNodeMove }: 
   const boreChamfer = useMemo(() => createCenterBoreChamferGeometry(design), [design.centerBoreMm, design.centerBoreChamferMm, design.diameterInches, design.outerRadius, design.mountingPadDepth, design.faceDepth, design.rearReliefDepth, design.offsetMm]);
   const brakeDisc = useMemo(() => createBrakeDiscGeometry(design), [design.brakeDiscDiameterMm, design.brakeDiscThicknessMm, design.diameterInches, design.outerRadius, design.faceDepth, design.mountingPadDepth]);
   const caliperEnvelope = useMemo(() => createCaliperEnvelopeGeometry(design), [design.brakeDiscDiameterMm, design.caliperRadialDepthMm, design.caliperAxialWidthMm, design.diameterInches, design.outerRadius, design.faceDepth, design.mountingPadDepth]);
+  const barrelProfile = useMemo(() => createBarrelProfileGeometry(design), [design.widthInches, design.diameterInches, design.outerRadius, design.outerLipDepthMm, design.innerLipDepthMm, design.dropCenterWidthMm, design.dropCenterDepthMm, design.barrelWallThicknessMm]);
   const rimGeometry = useMemo(() => createWheelRimGeometry(design), [design.outerRadius]);
   const lipGeometry = useMemo(() => createInnerLipGeometry(design), [design.innerRadius, design.outerRadius]);
   const junctions = useMemo(() => createSpokeJunctions(design), [design]);
@@ -48,9 +50,9 @@ export default function ParametricWheel({ design, selectedNodeId, onNodeMove }: 
   const selectedNode = design.nodes.find((node) => node.id === selectedNodeId);
 
   const resources = useMemo(() => ({
-    geometries: [...spokeGeometries, ...rearRibs, rimGeometry, lipGeometry, hubFlange, rearHub, ...junctions.map((item) => item.geometry), mountingPad, ...boltSeats, boreChamfer, brakeDisc, caliperEnvelope],
+    geometries: [...spokeGeometries, ...rearRibs, barrelProfile, rimGeometry, lipGeometry, hubFlange, rearHub, ...junctions.map((item) => item.geometry), mountingPad, ...boltSeats, boreChamfer, brakeDisc, caliperEnvelope],
     materials: [metal, barrel, brakeMaterial, caliperMaterial],
-  }), [spokeGeometries, rearRibs, rimGeometry, lipGeometry, hubFlange, rearHub, mountingPad, boltSeats, boreChamfer, brakeDisc, caliperEnvelope, junctions, metal, barrel]);
+  }), [spokeGeometries, rearRibs, barrelProfile, rimGeometry, lipGeometry, hubFlange, rearHub, mountingPad, boltSeats, boreChamfer, brakeDisc, caliperEnvelope, junctions, metal, barrel]);
   const resourcesRef = useRef(resources);
   const mountedRef = useRef(false);
 
@@ -77,9 +79,7 @@ export default function ParametricWheel({ design, selectedNodeId, onNodeMove }: 
 
   return (
     <group rotation={[Math.PI / 2, 0, 0]}>
-      <mesh material={barrel} castShadow receiveShadow>
-        <cylinderGeometry args={[design.outerRadius * 0.96, design.outerRadius * 0.96, (design.widthInches / design.diameterInches) * 0.34, 128, 1, true]} />
-      </mesh>
+      <mesh geometry={barrelProfile} material={barrel} castShadow receiveShadow />
       <mesh geometry={rimGeometry} material={metal} castShadow />
       <mesh geometry={lipGeometry} material={metal} castShadow />
       <mesh geometry={hubFlange} material={metal} castShadow receiveShadow />

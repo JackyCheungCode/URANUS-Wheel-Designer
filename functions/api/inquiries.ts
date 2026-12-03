@@ -1,3 +1,12 @@
+interface D1Statement {
+  bind(...values: unknown[]): D1Statement;
+  run(): Promise<unknown>;
+}
+
+interface D1Database {
+  prepare(sql: string): D1Statement;
+}
+
 interface Env {
   DB: D1Database;
 }
@@ -5,6 +14,7 @@ interface Env {
 interface InquiryPayload {
   schema?: string;
   schemaVersion?: string;
+  website?: string;
   customer?: {
     name?: string;
     company?: string;
@@ -30,13 +40,18 @@ const json = (body: unknown, status = 200) =>
 const text = (value: unknown, max: number) =>
   typeof value === 'string' ? value.trim().slice(0, max) : '';
 
-export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
-  const contentLength = Number(request.headers.get('content-length') || 0);
-  if (contentLength > 160_000) return json({ error: 'Inquiry payload is too large.' }, 413);
+export const onRequestPost = async ({ request, env }: { request: Request; env: Env }): Promise<Response> => {
+  let rawBody: string;
+  try {
+    rawBody = await request.text();
+  } catch {
+    return json({ error: 'Unable to read inquiry payload.' }, 400);
+  }
+  if (new TextEncoder().encode(rawBody).byteLength > 160_000) return json({ error: 'Inquiry payload is too large.' }, 413);
 
   let payload: InquiryPayload;
   try {
-    payload = await request.json() as InquiryPayload;
+    payload = JSON.parse(rawBody) as InquiryPayload;
   } catch {
     return json({ error: 'Invalid JSON payload.' }, 400);
   }
@@ -44,6 +59,8 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   if (payload.schema !== 'uranus-wheel-inquiry' || !payload.wheelDesign || typeof payload.wheelDesign !== 'object') {
     return json({ error: 'Unsupported inquiry payload.' }, 400);
   }
+
+  if (text(payload.website, 200)) return json({ success: true, inquiryId: 'accepted' }, 201);
 
   const customer = payload.customer ?? {};
   const name = text(customer.name, 120);

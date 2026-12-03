@@ -107,3 +107,107 @@ export function createWheelRimGeometry(design: WheelDesign): THREE.TorusGeometry
 export function createInnerLipGeometry(design: WheelDesign): THREE.TorusGeometry {
   return new THREE.TorusGeometry(design.innerRadius, design.outerRadius * 0.035, 16, 96);
 }
+
+export type GeometryIssue = {
+  branchId: string;
+  code: 'BOUNDARY_SELF_INTERSECTION' | 'TIGHT_CURVATURE' | 'WIDTH_DISCONTINUITY';
+  severity: 'warning' | 'error';
+  message: string;
+};
+
+function cross(a: Vec2, b: Vec2, c: Vec2): number {
+  return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+}
+
+function segmentsIntersect(a: Vec2, b: Vec2, c: Vec2, d: Vec2): boolean {
+  const abC = cross(a, b, c);
+  const abD = cross(a, b, d);
+  const cdA = cross(c, d, a);
+  const cdB = cross(c, d, b);
+  return ((abC > 1e-7 && abD < -1e-7) || (abC < -1e-7 && abD > 1e-7)) &&
+    ((cdA > 1e-7 && cdB < -1e-7) || (cdA < -1e-7 && cdB > 1e-7));
+}
+
+function offsetBoundaries(samples: SpokeSample[]) {
+  const left: Vec2[] = [];
+  const right: Vec2[] = [];
+  samples.forEach((sample, index) => {
+    const previous = samples[Math.max(0, index - 1)].point;
+    const next = samples[Math.min(samples.length - 1, index + 1)].point;
+    const dx = next.x - previous.x;
+    const dy = next.y - previous.y;
+    const length = Math.hypot(dx, dy) || 1;
+    const half = Math.min(0.15, Math.max(0.0125, sample.width / 2));
+    const nx = -dy / length;
+    const ny = dx / length;
+    left.push({ x: sample.point.x + nx * half, y: sample.point.y + ny * half });
+    right.push({ x: sample.point.x - nx * half, y: sample.point.y - ny * half });
+  });
+  return { left, right, polygon: [...left, ...right.reverse()] };
+}
+
+export function analyzeSpokeGeometry(design: WheelDesign): GeometryIssue[] {
+  const issues: GeometryIssue[] = [];
+  for (const branch of design.branches) {
+    const nodes = branch.nodeIds
+      .map((id) => design.nodes.find((node) => node.id === id))
+      .filter((node): node is SpokeNode => Boolean(node));
+    const samples = sampleBranch(nodes, 24);
+    if (samples.length < 3) continue;
+
+    const { polygon } = offsetBoundaries(samples);
+    let intersects = false;
+    for (let i = 0; i < polygon.length && !intersects; i += 1) {
+      const a = polygon[i];
+      const b = polygon[(i + 1) % polygon.length];
+      for (let j = i + 1; j < polygon.length; j += 1) {
+        if (j === i || j === i + 1 || (i === 0 && j === polygon.length - 1)) continue;
+        const c = polygon[j];
+        const d = polygon[(j + 1) % polygon.length];
+        if (segmentsIntersect(a, b, c, d)) { intersects = true; break; }
+      }
+    }
+    if (intersects) issues.push({
+      branchId: branch.id,
+      code: 'BOUNDARY_SELF_INTERSECTION',
+      severity: 'error',
+      message: `${branch.id}: offset edges intersect; reduce width or soften the curve.`,
+    });
+
+    for (let i = 1; i < samples.length - 1; i += 1) {
+      const a = samples[i - 1].point;
+      const b = samples[i].point;
+      const c = samples[i + 1].point;
+      const ab = Math.hypot(b.x - a.x, b.y - a.y);
+      const bc = Math.hypot(c.x - b.x, c.y - b.y);
+      const ca = Math.hypot(a.x - c.x, a.y - c.y);
+      const area2 = Math.abs(cross(a, b, c));
+      if (area2 < 1e-8) continue;
+      const radius = (ab * bc * ca) / (2 * area2);
+      if (radius < samples[i].width * 0.58) {
+        issues.push({
+          branchId: branch.id,
+          code: 'TIGHT_CURVATURE',
+          severity: 'warning',
+          message: `${branch.id}: tight local curvature may cause offset distortion near sample ${i}.`,
+        });
+        break;
+      }
+    }
+
+    for (let i = 1; i < samples.length; i += 1) {
+      const previous = samples[i - 1].width;
+      const current = samples[i].width;
+      if (Math.abs(current - previous) > 0.025) {
+        issues.push({
+          branchId: branch.id,
+          code: 'WIDTH_DISCONTINUITY',
+          severity: 'warning',
+          message: `${branch.id}: rapid width transition detected; consider adding an intermediate node.`,
+        });
+        break;
+      }
+    }
+  }
+  return issues;
+}

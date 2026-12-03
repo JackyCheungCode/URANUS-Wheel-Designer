@@ -4,7 +4,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import ParametricWheel from './viewport/ParametricWheel';
 import { analyzeSpokeGeometry, analyzeStructuralIntegration, analyzeGeneratedPreviewMeshes, getBrakeClearanceMm } from './model/spokeGeometry';
 import { createPreviewStlBlob } from './model/wheelExport';
-import { runCadKernelSmokeTest, runWheelInterfaceStep, runWheelBarrelStep } from './cad/cadClient';
+import { runCadKernelSmokeTest, runWheelInterfaceStep, runWheelBarrelStep, runSpokeBranchPrototypeStep } from './cad/cadClient';
 import {
   addBranchToDesign,
   addNodeToBranch,
@@ -40,6 +40,8 @@ export default function App() {
   const [cadInterfaceStatus, setCadInterfaceStatus] = useState('');
   const [cadBarrelBusy, setCadBarrelBusy] = useState(false);
   const [cadBarrelStatus, setCadBarrelStatus] = useState('');
+  const [cadSpokesBusy, setCadSpokesBusy] = useState(false);
+  const [cadSpokesStatus, setCadSpokesStatus] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [companyName, setCompanyName] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
@@ -249,6 +251,29 @@ export default function App() {
       setCadBarrelStatus(error instanceof Error ? error.message : 'Barrel STEP export failed.');
     } finally {
       setCadBarrelBusy(false);
+    }
+  };
+
+
+  const exportSpokeBranchPrototypeStep = async () => {
+    if (cadSpokesBusy) return;
+    setCadSpokesBusy(true);
+    setCadSpokesStatus('Building spoke branch B-rep prototypes…');
+    try {
+      const result = await runSpokeBranchPrototypeStep(design);
+      const url = URL.createObjectURL(result.blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = result.fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setCadSpokesStatus(result.description);
+    } catch (error) {
+      setCadSpokesStatus(error instanceof Error ? error.message : 'Spoke branch STEP export failed.');
+    } finally {
+      setCadSpokesBusy(false);
     }
   };
 
@@ -523,6 +548,7 @@ export default function App() {
             <button onClick={runCadCalibration} disabled={cadTestBusy}>{cadTestBusy ? 'CAD KERNEL LOADING…' : 'CAD KERNEL TEST'}</button>
             <button onClick={exportWheelInterfaceStep} disabled={cadInterfaceBusy}>{cadInterfaceBusy ? 'BUILDING INTERFACE…' : 'STEP · MOUNTING INTERFACE'}</button>
             <button onClick={exportWheelBarrelStep} disabled={cadBarrelBusy}>{cadBarrelBusy ? 'BUILDING BARREL…' : 'STEP · BARREL PROTOTYPE'}</button>
+            <button onClick={exportSpokeBranchPrototypeStep} disabled={cadSpokesBusy}>{cadSpokesBusy ? 'BUILDING SPOKES…' : 'STEP · SPOKE BRANCHES'}</button>
             <label><input type="checkbox" checked={showBarrel} onChange={(event) => setShowBarrel(event.target.checked)}/> BARREL</label>
             <label><input type="checkbox" checked={showFace} onChange={(event) => setShowFace(event.target.checked)}/> FACE</label>
             <label><input type="checkbox" checked={showRear} onChange={(event) => setShowRear(event.target.checked)}/> REAR</label>
@@ -531,6 +557,7 @@ export default function App() {
           {cadTestStatus && <div className="cad-kernel-status" role="status">{cadTestStatus}</div>}
           {cadInterfaceStatus && <div className="cad-kernel-status" role="status">{cadInterfaceStatus}</div>}
           {cadBarrelStatus && <div className="cad-kernel-status" role="status">{cadBarrelStatus}</div>}
+          {cadSpokesStatus && <div className="cad-kernel-status" role="status">{cadSpokesStatus}</div>}
           <div className="viewport-bottom"><span>DRAG TO ROTATE</span><span>SCROLL TO ZOOM</span><span>MODEL / SPLIT-5 · SECTION INSPECTION</span></div>
           {showDimensions && <aside className="dimension-panel" aria-label="Engineering dimensions">
             <div className="dimension-panel-heading"><span>ENGINEERING INSPECTION</span><b>{view} VIEW</b></div>

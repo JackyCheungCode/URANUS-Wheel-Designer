@@ -17,6 +17,8 @@ export type WheelDesign = {
   id: string;
   name: string;
   diameterInches: number;
+  widthInches: number;
+  offsetMm: number;
   spokeCount: number;
   faceDepth: number;
   spokeThickness: number;
@@ -45,6 +47,8 @@ export const splitFiveSpokeDefault: WheelDesign = {
   id: 'ur-s5',
   name: 'Split 5-Spoke',
   diameterInches: 20,
+  widthInches: 9.5,
+  offsetMm: 25,
   spokeCount: 5,
   faceDepth: 0.72,
   spokeThickness: 0.16,
@@ -81,6 +85,9 @@ export function clampDesign(design: WheelDesign): WheelDesign {
   return {
     ...design,
     diameterInches: Math.min(24, Math.max(18, design.diameterInches)),
+    widthInches: Math.min(12, Math.max(7, design.widthInches)),
+    offsetMm: Math.min(60, Math.max(-30, design.offsetMm)),
+    barrelDepth: (Math.min(12, Math.max(7, design.widthInches)) / Math.max(18, Math.min(24, design.diameterInches))) * 0.34,
     spokeCount: Math.min(12, Math.max(3, Math.round(design.spokeCount))),
     faceDepth: Math.min(1.1, Math.max(0.35, design.faceDepth)),
     spokeThickness: Math.min(0.28, Math.max(0.08, design.spokeThickness)),
@@ -104,6 +111,8 @@ export function clampDesign(design: WheelDesign): WheelDesign {
 export function validateWheelDesign(design: WheelDesign): string[] {
   const errors: string[] = [];
   const nodeIds = new Set<string>();
+  if (!Number.isFinite(design.widthInches) || design.widthInches < 7 || design.widthInches > 12) errors.push('Wheel width is outside the supported preview range');
+  if (!Number.isFinite(design.offsetMm) || design.offsetMm < -30 || design.offsetMm > 60) errors.push('Offset is outside the supported preview range');
   if (!Number.isFinite(design.spokeThickness) || design.spokeThickness < 0.08 || design.spokeThickness > 0.28) errors.push('Spoke thickness is outside the supported preview range');
   if (!Number.isFinite(design.edgeRadius) || design.edgeRadius < 0.002 || design.edgeRadius > 0.035) errors.push('Edge radius is outside the supported preview range');
   if (design.edgeRadius > design.spokeThickness * 0.25) errors.push('Edge radius must not exceed 25% of spoke thickness');

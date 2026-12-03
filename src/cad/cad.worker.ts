@@ -1,10 +1,13 @@
 import opencascade from 'replicad-opencascadejs';
 import wasmUrl from 'replicad-opencascadejs/wasm?url';
-import { makeBaseBox, setOC } from 'replicad';
+import { drawCircle, makeBaseBox, setOC } from 'replicad';
+import type { WheelDesign } from '../model/wheelSchema';
 
-type CadRequest = { id: string; type: 'kernel-smoke-test' };
+type CadRequest =
+  | { id: string; type: 'kernel-smoke-test' }
+  | { id: string; type: 'wheel-interface-step'; design: WheelDesign };
 type CadResponse =
-  | { id: string; ok: true; fileName: string; mimeType: string; bytes: ArrayBuffer }
+  | { id: string; ok: true; fileName: string; mimeType: string; bytes: ArrayBuffer; description?: string }
   | { id: string; ok: false; error: string };
 
 let kernelReady: Promise<void> | undefined;
@@ -29,21 +32,60 @@ const workerScope = self as unknown as {
 
 workerScope.addEventListener('message', async (event: MessageEvent<CadRequest>) => {
   const request = event.data;
-  if (!request || request.type !== 'kernel-smoke-test' || typeof request.id !== 'string') return;
+  if (!request || typeof request.id !== 'string') return;
+  if (request.type !== 'kernel-smoke-test' && request.type !== 'wheel-interface-step') return;
 
   try {
     await initializeKernel();
 
-    // Deliberately exports a calibration primitive only. This is not wheel geometry.
-    const calibrationSolid = makeBaseBox(10, 10, 10);
-    const stepBlob = calibrationSolid.blobSTEP();
+    let solid;
+    let fileName: string;
+    let description: string | undefined;
+    if (request.type === 'kernel-smoke-test') {
+      // Deliberately exports a calibration primitive only. This is not wheel geometry.
+      solid = makeBaseBox(10, 10, 10);
+      fileName = 'uranus-cad-kernel-calibration-10mm.step';
+    } else {
+      const design = request.design;
+      const diameterMm = design.diameterInches * 25.4;
+      const padRadiusMm = (design.mountingPadRadius / design.outerRadius) * diameterMm / 2;
+      const boreRadiusMm = design.centerBoreMm / 2;
+      const boltCircleRadiusMm = design.pcdMm / 2;
+      const boltHoleRadiusMm = design.boltHoleDiameterMm / 2;
+      const padThicknessMm = 12;
+      if (![diameterMm, padRadiusMm, boreRadiusMm, boltCircleRadiusMm, boltHoleRadiusMm].every(Number.isFinite) ||
+          padRadiusMm <= boltCircleRadiusMm + boltHoleRadiusMm || boreRadiusMm >= padRadiusMm) {
+        throw new Error('Mounting-interface dimensions are invalid or the bolt pattern does not fit inside the pad.');
+      }
+      const padBaseZ = -padThicknessMm / 2;
+      let interfaceSolid = drawCircle(padRadiusMm).sketchOnPlane('XY', padBaseZ).extrude(padThicknessMm);
+      const cutterStartZ = padBaseZ - 1;
+      const cutterLength = padThicknessMm + 2;
+      const centerBoreCutter = drawCircle(boreRadiusMm).sketchOnPlane('XY', cutterStartZ).extrude(cutterLength);
+      interfaceSolid = interfaceSolid.cut(centerBoreCutter);
+      for (let index = 0; index < design.boltHoleCount; index += 1) {
+        const angle = (index / design.boltHoleCount) * Math.PI * 2;
+        const x = Math.cos(angle) * boltCircleRadiusMm;
+        const y = Math.sin(angle) * boltCircleRadiusMm;
+        const boltCutter = drawCircle(boltHoleRadiusMm)
+          .sketchOnPlane('XY', cutterStartZ)
+          .extrude(cutterLength)
+          .translate([x, y, 0]);
+        interfaceSolid = interfaceSolid.cut(boltCutter);
+      }
+      solid = interfaceSolid;
+      fileName = `uranus-${design.id}-mounting-interface-${design.boltHoleCount}x.step`;
+      description = `Millimetre-based mounting interface only: Ø${(padRadiusMm * 2).toFixed(2)} mm pad, Ø${design.centerBoreMm.toFixed(2)} mm centre bore, ${design.boltHoleCount} × Ø${design.boltHoleDiameterMm.toFixed(2)} mm on ${design.pcdMm.toFixed(2)} mm PCD, ${padThicknessMm} mm provisional pad thickness. Not a complete wheel.`;
+    }
+    const stepBlob = solid.blobSTEP();
     const bytes = await stepBlob.arrayBuffer();
     const response: CadResponse = {
       id: request.id,
       ok: true,
-      fileName: 'uranus-cad-kernel-calibration-10mm.step',
+      fileName,
       mimeType: 'application/step',
       bytes,
+      ...(description ? { description } : {}),
     };
     workerScope.postMessage(response, [bytes]);
   } catch (error) {

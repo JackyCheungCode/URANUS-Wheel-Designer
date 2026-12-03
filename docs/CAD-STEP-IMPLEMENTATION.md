@@ -123,3 +123,7 @@ Neither file is a complete wheel. The next gate is to define the physical face/h
 
 - CI now builds the Vite application, compiles the Pages Functions directory into `dist/_worker.js` with Wrangler Pages Functions build, and uploads the resulting `dist/` directory as a `pages-production` GitHub Actions artifact.
 - The standalone Pages project uses the already-created dedicated D1 binding `DB`. Deployment verification must include both the editor route and `/api/health` / inquiry endpoint; a static-only upload is not considered a completed deployment.
+
+
+- The hub core radius is limited to the inner edge of the configured bolt-hole envelope so the central hub B-rep does not intrude into the mounting-hole pattern. The mounting pad carries the full PCD hole array.
+- GitHub Actions now conditionally deploys the packaged output to the dedicated Pages project on pushes to `main` when the repository secret `CLOUDFLARE_API_TOKEN` is configured, then checks `/api/health`. The deployment step is intentionally skipped when that secret is absent; the Pages Git integration API is currently returning Cloudflare error `8000011`.

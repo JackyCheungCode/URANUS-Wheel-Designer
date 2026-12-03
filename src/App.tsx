@@ -140,6 +140,16 @@ export default function App() {
               <p className="helper">Section thickness and edge fillet update both front and back bevels. Preview dimensions are normalized, not manufacturing specifications.</p>
             </div>
             <div className="control-block">
+              <div className="control-heading"><span>REAR FACE ARCHITECTURE</span><small>BACK-SIDE DETAIL</small></div>
+              <div className="control-heading"><span>RELIEF OFFSET</span><b>{design.rearReliefDepth.toFixed(3)}</b></div>
+              <input type="range" min="0.006" max="0.045" step="0.001" value={design.rearReliefDepth} onChange={(event) => update({ rearReliefDepth: Number(event.target.value) })}/>
+              <div className="range-labels"><span>SUBTLE</span><span>DEEP</span></div>
+              <div className="control-heading geometry-subheading"><span>REAR RIB WIDTH</span><b>{design.rearRibWidth.toFixed(2)}</b></div>
+              <input type="range" min="0.08" max="0.3" step="0.01" value={design.rearRibWidth} onChange={(event) => update({ rearRibWidth: Number(event.target.value) })}/>
+              <div className="range-labels"><span>NARROW</span><span>WIDE</span></div>
+              <p className="helper">Rear relief rails and hub backing are visual features. They are not subtractive pockets or validated structural ribs.</p>
+            </div>
+            <div className="control-block">
               <div className="control-heading"><span>EDIT NODE</span><small>LIVE GEOMETRY</small></div>
               <select className="node-select" value={selectedNode?.id ?? ''} onChange={(event) => setSelectedNodeId(event.target.value)}>
                 {design.nodes.map((node) => <option key={node.id} value={node.id}>{node.id.toUpperCase()}</option>)}

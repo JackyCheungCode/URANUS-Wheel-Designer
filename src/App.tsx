@@ -119,6 +119,16 @@ export default function App() {
               <div className="range-labels"><span>18"</span><span>24"</span></div>
             </div>
             <div className="control-block">
+              <div className="control-heading"><span>WHEEL WIDTH</span><b>{design.widthInches.toFixed(1)}J</b></div>
+              <input type="range" min="7" max="12" step="0.5" value={design.widthInches} onChange={(event) => update({ widthInches: Number(event.target.value) })}/>
+              <div className="range-labels"><span>7.0J</span><span>12.0J</span></div>
+              <div className="control-heading geometry-subheading"><span>OFFSET / ET</span><b>{design.offsetMm > 0 ? '+' : ''}{design.offsetMm.toFixed(0)} mm</b></div>
+              <input type="range" min="-30" max="60" step="1" value={design.offsetMm} onChange={(event) => update({ offsetMm: Number(event.target.value) })}/>
+              <div className="range-labels"><span>ET -30</span><span>ET +60</span></div>
+              <div className="fitment-readout"><span>BACKSPACING ESTIMATE</span><b>{(design.widthInches * 25.4 / 2 + design.offsetMm).toFixed(1)} mm</b></div>
+              <p className="helper">Nominal-width estimate only. Actual backspacing depends on measured overall wheel width and flange geometry. ET shifts the mounting interface in the preview.</p>
+            </div>
+            <div className="control-block">
               <div className="control-heading"><span>SPOKE COUNT</span><b>{design.spokeCount}</b></div>
               <div className="choice-row">{[5, 6, 7, 8].map((count) => <button key={count} className={design.spokeCount === count ? 'active' : ''} onClick={() => update({ spokeCount: count })}>{count}</button>)}</div>
               <p className="helper">V1.0 geometry supports 3–12 repeated spoke sectors. Split branch topology is retained.</p>
@@ -256,7 +266,7 @@ export default function App() {
           <div className="view-caption"><b>01</b><span>FORGED ALUMINIUM<br/><small>PARAMETRIC MONOBLOCK</small></span></div>
         </section>
       </section>
-      <footer className="bottom-bar"><div><span className="status-dot"/> DESIGN SESSION <b>LOCAL PREVIEW</b></div><div className="spec-summary"><span>{design.diameterInches}" DIAMETER</span><span>{design.spokeCount} SPOKES</span><span>MONOBLOCK</span></div><button onClick={() => alert('Quote workflow will be implemented after geometry validation.')}>CONTINUE <span>→</span></button></footer>
+      <footer className="bottom-bar"><div><span className="status-dot"/> DESIGN SESSION <b>LOCAL PREVIEW</b></div><div className="spec-summary"><span>{design.diameterInches}" × {design.widthInches.toFixed(1)}J</span><span>ET {design.offsetMm > 0 ? '+' : ''}{design.offsetMm}</span><span>{design.spokeCount} SPOKES</span><span>MONOBLOCK</span></div><button onClick={() => alert('Quote workflow will be implemented after geometry validation.')}>CONTINUE <span>→</span></button></footer>
     </main>
   );
 }

@@ -1,5 +1,5 @@
 import { TransformControls } from '@react-three/drei';
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import type { WheelDesign, Vec2 } from '../model/wheelSchema';
 import {
@@ -26,6 +26,26 @@ export default function ParametricWheel({ design, selectedNodeId, onNodeMove }: 
   }), []);
   const nodeRef = useRef<THREE.Mesh>(null);
   const selectedNode = design.nodes.find((node) => node.id === selectedNodeId);
+
+  useEffect(() => () => {
+    spokeGeometries.forEach((geometry) => geometry.dispose());
+  }, [spokeGeometries]);
+
+  useEffect(() => () => {
+    rimGeometry.dispose();
+  }, [rimGeometry]);
+
+  useEffect(() => () => {
+    lipGeometry.dispose();
+  }, [lipGeometry]);
+
+  useEffect(() => () => {
+    metal.dispose();
+  }, [metal]);
+
+  useEffect(() => () => {
+    barrel.dispose();
+  }, [barrel]);
 
   const syncNodePosition = () => {
     const position = nodeRef.current?.position;

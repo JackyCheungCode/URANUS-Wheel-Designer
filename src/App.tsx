@@ -6,6 +6,7 @@ import {
   clampDesign,
   splitFiveSpokeDefault,
   updateNodePoint,
+  validateWheelDesign,
   type WheelDesign,
 } from './model/wheelSchema';
 
@@ -21,16 +22,21 @@ export default function App() {
     () => design.nodes.find((node) => node.id === selectedNodeId) ?? design.nodes[0],
     [design.nodes, selectedNodeId],
   );
+  const geometryErrors = useMemo(() => validateWheelDesign(design), [design]);
 
   const update = (patch: Partial<WheelDesign>) =>
     setDesign((current) => clampDesign({ ...current, ...patch }));
 
   const updateSelectedNode = (axis: 'x' | 'y', value: number) => {
     if (!selectedNode) return;
-    setDesign((current) => updateNodePoint(current, selectedNode.id, {
-      ...selectedNode.point,
-      [axis]: value,
-    }));
+    setDesign((current) => {
+      const currentNode = current.nodes.find((node) => node.id === selectedNode.id);
+      if (!currentNode) return current;
+      return updateNodePoint(current, currentNode.id, {
+        ...currentNode.point,
+        [axis]: value,
+      });
+    });
   };
 
   const cameraPosition: [number, number, number] = view === 'FRONT'
@@ -91,6 +97,11 @@ export default function App() {
             <div className="control-block">
               <div className="control-heading"><span>GEOMETRY GRAPH</span><small>{design.nodes.length} NODES / {design.branches.length} BRANCHES</small></div>
               <div className="mode-note">Shared split-node topology. Each branch references node IDs, so moving a junction updates both connected arms.</div>
+              <div className="mode-note" role="status">
+                {geometryErrors.length === 0
+                  ? 'GEOMETRY CHECK · PASS'
+                  : `GEOMETRY CHECK · ${geometryErrors.length} ISSUE(S): ${geometryErrors.join(' · ')}`}
+              </div>
             </div>
           </>}
 

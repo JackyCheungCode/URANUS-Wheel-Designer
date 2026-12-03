@@ -67,20 +67,20 @@ export default function ParametricWheel({ design, selectedNodeId, onNodeMove }: 
       <mesh geometry={rimGeometry} material={metal} castShadow />
       <mesh geometry={lipGeometry} material={metal} castShadow />
       <mesh geometry={hubFlange} material={metal} castShadow receiveShadow />
-      {junctions.map((junction) => (
-        <mesh
-          key={junction.id}
-          geometry={junction.geometry}
-          position={junction.position}
-          material={metal}
-          castShadow
-          receiveShadow
-        />
-      ))}
       {Array.from({ length: design.spokeCount }, (_, index) => (
         <group key={index} rotation={[0, 0, (index / design.spokeCount) * Math.PI * 2]}>
           {spokeGeometries.map((geometry, branchIndex) => (
             <mesh key={branchIndex} geometry={geometry} material={metal} castShadow receiveShadow />
+          ))}
+          {junctions.map((junction) => (
+            <mesh
+              key={junction.id}
+              geometry={junction.geometry}
+              position={junction.position}
+              material={metal}
+              castShadow
+              receiveShadow
+            />
           ))}
         </group>
       ))}

@@ -265,7 +265,7 @@ export default function App() {
               </div>
               {geometryErrors.map((error) => <div className="geometry-issue error" key={error}>{error}</div>)}
               {geometryIssues.map((issue, index) => <div className={`geometry-issue ${issue.severity}`} key={`${issue.branchId}-${issue.code}-${index}`}>{issue.message}</div>)}
-              <p className="helper">Preview diagnostics only. These checks do not certify structural strength, fatigue life, machining feasibility or road safety.</p>
+              <p className="helper">Structural integration diagnostics cover topology references, spoke-to-barrel reach and mounting-pad envelopes. Preview checks do not certify structural strength, fatigue life, machining feasibility or road safety.</p>
             </div>
           </>}
 

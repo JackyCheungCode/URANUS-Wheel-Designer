@@ -40,6 +40,53 @@ const json = (body: unknown, status = 200) =>
 const text = (value: unknown, max: number) =>
   typeof value === 'string' ? value.trim().slice(0, max) : '';
 
+const isFiniteInRange = (value: unknown, min: number, max: number) =>
+  typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
+
+const validateWheelPayload = (wheel: Record<string, unknown>): string | null => {
+  const ranges: Array<[string, number, number]> = [
+    ['diameterInches', 18, 24],
+    ['widthInches', 7, 12],
+    ['offsetMm', -30, 60],
+    ['spokeCount', 3, 12],
+    ['pcdMm', 98, 150],
+    ['centerBoreMm', 50, 90],
+    ['boltHoleCount', 4, 8],
+    ['boltHoleDiameterMm', 10, 18],
+  ];
+  for (const [key, min, max] of ranges) {
+    if (!isFiniteInRange(wheel[key], min, max)) return `Invalid wheel parameter: ${key}.`;
+  }
+  if (!Number.isInteger(wheel.spokeCount) || !Number.isInteger(wheel.boltHoleCount)) {
+    return 'Spoke count and bolt-hole count must be whole numbers.';
+  }
+  if (![4, 5, 6, 8].includes(wheel.boltHoleCount as number)) return 'Unsupported bolt-hole count.';
+  if (!Array.isArray(wheel.nodes) || wheel.nodes.length < 2 || wheel.nodes.length > 200) {
+    return 'Wheel topology must contain between 2 and 200 nodes.';
+  }
+  if (!Array.isArray(wheel.branches) || wheel.branches.length < 1 || wheel.branches.length > 100) {
+    return 'Wheel topology must contain between 1 and 100 branches.';
+  }
+  const nodeIds = new Set<string>();
+  for (const node of wheel.nodes) {
+    if (!node || typeof node !== 'object') return 'Invalid wheel node.';
+    const item = node as Record<string, unknown>;
+    if (typeof item.id !== 'string' || !item.id.trim() || nodeIds.has(item.id)) return 'Wheel node identifiers must be unique.';
+    nodeIds.add(item.id);
+    if (!item.point || typeof item.point !== 'object') return 'Wheel node coordinates are missing.';
+    const point = item.point as Record<string, unknown>;
+    if (!isFiniteInRange(point.x, -2, 2) || !isFiniteInRange(point.y, -2, 2)) return 'Wheel node coordinates are outside the supported preview range.';
+    if (!isFiniteInRange(item.width, 0.005, 0.5)) return 'Wheel node width is outside the supported preview range.';
+  }
+  for (const branch of wheel.branches) {
+    if (!branch || typeof branch !== 'object') return 'Invalid wheel branch.';
+    const item = branch as Record<string, unknown>;
+    if (!Array.isArray(item.nodeIds) || item.nodeIds.length < 2 || item.nodeIds.length > 100) return 'Each wheel branch must reference at least two nodes.';
+    if (item.nodeIds.some((id) => typeof id !== 'string' || !nodeIds.has(id))) return 'A wheel branch references an unknown node.';
+  }
+  return null;
+};
+
 export const onRequestPost = async ({ request, env }: { request: Request; env: Env }): Promise<Response> => {
   let rawBody: string;
   try {
@@ -61,6 +108,9 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
   }
 
   if (text(payload.website, 200)) return json({ success: true, inquiryId: 'accepted' }, 201);
+
+  const wheelValidationError = validateWheelPayload(payload.wheelDesign as Record<string, unknown>);
+  if (wheelValidationError) return json({ error: wheelValidationError }, 422);
 
   const customer = payload.customer ?? {};
   const name = text(customer.name, 120);

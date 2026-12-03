@@ -1,21 +1,20 @@
 import * as THREE from 'three';
 import type { SpokeNode, Vec2, WheelDesign } from './wheelSchema';
 
-function offsetPolyline(points: Vec2[], widths: number): THREE.Shape {
+function offsetPolyline(nodes: SpokeNode[]): THREE.Shape {
   const left: Vec2[] = [];
   const right: Vec2[] = [];
-  const halfWidth = widths / 2;
-
-  points.forEach((point, index) => {
-    const previous = points[Math.max(0, index - 1)];
-    const next = points[Math.min(points.length - 1, index + 1)];
+  nodes.forEach((node, index) => {
+    const previous = nodes[Math.max(0, index - 1)].point;
+    const next = nodes[Math.min(nodes.length - 1, index + 1)].point;
     const dx = next.x - previous.x;
     const dy = next.y - previous.y;
     const length = Math.hypot(dx, dy) || 1;
     const nx = -dy / length;
     const ny = dx / length;
-    left.push({ x: point.x + nx * halfWidth, y: point.y + ny * halfWidth });
-    right.push({ x: point.x - nx * halfWidth, y: point.y - ny * halfWidth });
+    const halfWidth = Math.min(0.15, Math.max(0.0125, node.width / 2));
+    left.push({ x: node.point.x + nx * halfWidth, y: node.point.y + ny * halfWidth });
+    right.push({ x: node.point.x - nx * halfWidth, y: node.point.y - ny * halfWidth });
   });
 
   const shape = new THREE.Shape();
@@ -26,28 +25,28 @@ function offsetPolyline(points: Vec2[], widths: number): THREE.Shape {
   return shape;
 }
 
-function getNode(nodes: SpokeNode[], id: string): SpokeNode | undefined {
-  return nodes.find((node) => node.id === id);
-}
-
 export function createSpokeGeometries(design: WheelDesign): THREE.ExtrudeGeometry[] {
   return design.branches.flatMap((branch) => {
     const nodes = branch.nodeIds
-      .map((id) => getNode(design.nodes, id))
+      .map((id) => design.nodes.find((node) => node.id === id))
       .filter((node): node is SpokeNode => Boolean(node));
-    if (nodes.length < 2) return [];
+    const distinctNodes = nodes.filter((node, index) =>
+      index === 0 || Math.hypot(
+        node.point.x - nodes[index - 1].point.x,
+        node.point.y - nodes[index - 1].point.y,
+      ) > 0.001,
+    );
+    if (distinctNodes.length < 2) return [];
 
-    const points = nodes.map((node) => node.point);
-    const averageWidth = nodes.reduce((sum, node) => sum + node.width, 0) / nodes.length;
-    const shape = offsetPolyline(points, averageWidth);
+    const shape = offsetPolyline(distinctNodes);
     const geometry = new THREE.ExtrudeGeometry(shape, {
       depth: design.faceDepth * 0.18,
       bevelEnabled: true,
-      bevelSegments: 2,
+      bevelSegments: 3,
       steps: 1,
-      bevelSize: 0.018,
-      bevelThickness: 0.018,
-      curveSegments: 8,
+      bevelSize: 0.012,
+      bevelThickness: 0.012,
+      curveSegments: 10,
     });
     geometry.translate(0, 0, design.faceDepth * 0.08);
     geometry.computeVertexNormals();
@@ -56,19 +55,9 @@ export function createSpokeGeometries(design: WheelDesign): THREE.ExtrudeGeometr
 }
 
 export function createWheelRimGeometry(design: WheelDesign): THREE.TorusGeometry {
-  return new THREE.TorusGeometry(
-    design.outerRadius * 0.91,
-    design.outerRadius * 0.055,
-    20,
-    128,
-  );
+  return new THREE.TorusGeometry(design.outerRadius * 0.91, design.outerRadius * 0.055, 20, 128);
 }
 
 export function createInnerLipGeometry(design: WheelDesign): THREE.TorusGeometry {
-  return new THREE.TorusGeometry(
-    design.innerRadius,
-    design.outerRadius * 0.035,
-    16,
-    96,
-  );
+  return new THREE.TorusGeometry(design.innerRadius, design.outerRadius * 0.035, 16, 96);
 }

@@ -4,7 +4,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import ParametricWheel from './viewport/ParametricWheel';
 import { analyzeSpokeGeometry, analyzeStructuralIntegration, analyzeGeneratedPreviewMeshes, getBrakeClearanceMm } from './model/spokeGeometry';
 import { createPreviewStlBlob } from './model/wheelExport';
-import { runCadKernelSmokeTest, runWheelInterfaceStep, runWheelBarrelStep, runSpokeBranchPrototypeStep } from './cad/cadClient';
+import { runCadKernelSmokeTest, runWheelInterfaceStep, runWheelBarrelStep, runSpokeBranchPrototypeStep, runWheelAssemblyStep } from './cad/cadClient';
 import {
   addBranchToDesign,
   addNodeToBranch,
@@ -42,6 +42,8 @@ export default function App() {
   const [cadBarrelStatus, setCadBarrelStatus] = useState('');
   const [cadSpokesBusy, setCadSpokesBusy] = useState(false);
   const [cadSpokesStatus, setCadSpokesStatus] = useState('');
+  const [cadAssemblyBusy, setCadAssemblyBusy] = useState(false);
+  const [cadAssemblyStatus, setCadAssemblyStatus] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [companyName, setCompanyName] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
@@ -274,6 +276,29 @@ export default function App() {
       setCadSpokesStatus(error instanceof Error ? error.message : 'Spoke branch STEP export failed.');
     } finally {
       setCadSpokesBusy(false);
+    }
+  };
+
+
+  const exportFullWheelAssemblyStep = async () => {
+    if (cadAssemblyBusy) return;
+    setCadAssemblyBusy(true);
+    setCadAssemblyStatus('Building complete wheel component assembly in millimetres…');
+    try {
+      const result = await runWheelAssemblyStep(design);
+      const url = URL.createObjectURL(result.blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = result.fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setCadAssemblyStatus(result.description);
+    } catch (error) {
+      setCadAssemblyStatus(error instanceof Error ? error.message : 'Full wheel assembly STEP export failed.');
+    } finally {
+      setCadAssemblyBusy(false);
     }
   };
 
@@ -549,6 +574,7 @@ export default function App() {
             <button onClick={exportWheelInterfaceStep} disabled={cadInterfaceBusy}>{cadInterfaceBusy ? 'BUILDING INTERFACE…' : 'STEP · MOUNTING INTERFACE'}</button>
             <button onClick={exportWheelBarrelStep} disabled={cadBarrelBusy}>{cadBarrelBusy ? 'BUILDING BARREL…' : 'STEP · BARREL PROTOTYPE'}</button>
             <button onClick={exportSpokeBranchPrototypeStep} disabled={cadSpokesBusy}>{cadSpokesBusy ? 'BUILDING SPOKES…' : 'STEP · SPOKE BRANCHES'}</button>
+            <button onClick={exportFullWheelAssemblyStep} disabled={cadAssemblyBusy}>{cadAssemblyBusy ? 'BUILDING WHEEL…' : 'STEP · FULL WHEEL ASSEMBLY'}</button>
             <label><input type="checkbox" checked={showBarrel} onChange={(event) => setShowBarrel(event.target.checked)}/> BARREL</label>
             <label><input type="checkbox" checked={showFace} onChange={(event) => setShowFace(event.target.checked)}/> FACE</label>
             <label><input type="checkbox" checked={showRear} onChange={(event) => setShowRear(event.target.checked)}/> REAR</label>
@@ -558,6 +584,7 @@ export default function App() {
           {cadInterfaceStatus && <div className="cad-kernel-status" role="status">{cadInterfaceStatus}</div>}
           {cadBarrelStatus && <div className="cad-kernel-status" role="status">{cadBarrelStatus}</div>}
           {cadSpokesStatus && <div className="cad-kernel-status" role="status">{cadSpokesStatus}</div>}
+          {cadAssemblyStatus && <div className="cad-kernel-status" role="status">{cadAssemblyStatus}</div>}
           <div className="viewport-bottom"><span>DRAG TO ROTATE</span><span>SCROLL TO ZOOM</span><span>MODEL / SPLIT-5 · SECTION INSPECTION</span></div>
           {showDimensions && <aside className="dimension-panel" aria-label="Engineering dimensions">
             <div className="dimension-panel-heading"><span>ENGINEERING INSPECTION</span><b>{view} VIEW</b></div>

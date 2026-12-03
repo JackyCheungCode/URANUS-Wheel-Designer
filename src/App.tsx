@@ -164,6 +164,20 @@ export default function App() {
               <p className="helper">Simplified bounding-box envelope. Does not model caliper shape, mounting bracket, spoke-side clearance, rotor hat offset or dynamic tolerances. Not a brake fitment certification.</p>
             </div>
             <div className="control-block">
+              <div className="control-heading"><span>BARREL CROSS-SECTION</span><small>REVOLVED PROFILE / PREVIEW</small></div>
+              <div className="control-heading"><span>OUTER LIP DEPTH</span><b>{design.outerLipDepthMm} mm</b></div>
+              <input type="range" min="10" max="28" step="1" value={design.outerLipDepthMm} onChange={(event) => update({ outerLipDepthMm: Number(event.target.value) })}/>
+              <div className="control-heading geometry-subheading"><span>INNER LIP DEPTH</span><b>{design.innerLipDepthMm} mm</b></div>
+              <input type="range" min="10" max="28" step="1" value={design.innerLipDepthMm} onChange={(event) => update({ innerLipDepthMm: Number(event.target.value) })}/>
+              <div className="control-heading geometry-subheading"><span>DROP CENTER WIDTH</span><b>{design.dropCenterWidthMm} mm</b></div>
+              <input type="range" min="35" max="110" step="1" value={design.dropCenterWidthMm} onChange={(event) => update({ dropCenterWidthMm: Number(event.target.value) })}/>
+              <div className="control-heading geometry-subheading"><span>DROP CENTER DEPTH</span><b>{design.dropCenterDepthMm} mm</b></div>
+              <input type="range" min="10" max="35" step="1" value={design.dropCenterDepthMm} onChange={(event) => update({ dropCenterDepthMm: Number(event.target.value) })}/>
+              <div className="control-heading geometry-subheading"><span>BARREL WALL THICKNESS</span><b>{design.barrelWallThicknessMm} mm</b></div>
+              <input type="range" min="3" max="8" step="0.5" value={design.barrelWallThicknessMm} onChange={(event) => update({ barrelWallThicknessMm: Number(event.target.value) })}/>
+              <p className="helper">A revolved cross-section now defines the inner wall, bead-seat shoulders, lips and drop center. The profile is a visualization proxy, not a standards-compliant J-profile or manufacturing drawing.</p>
+            </div>
+            <div className="control-block">
               <div className="control-heading"><span>REAR FACE ARCHITECTURE</span><small>BACK-SIDE DETAIL</small></div>
               <div className="control-heading"><span>RELIEF OFFSET</span><b>{design.rearReliefDepth.toFixed(3)}</b></div>
               <input type="range" min="0.006" max="0.045" step="0.001" value={design.rearReliefDepth} onChange={(event) => update({ rearReliefDepth: Number(event.target.value) })}/>
@@ -275,7 +289,7 @@ export default function App() {
             <ContactShadows position={[0, -1.2, 0]} opacity={0.22} scale={5} blur={2.5}/>
             <OrbitControls enablePan={false} minDistance={2.5} maxDistance={8}/>
           </Canvas>
-          <div className="viewport-bottom"><span>DRAG TO ROTATE</span><span>SCROLL TO ZOOM</span><span>MODEL / SPLIT-5 · BRAKE ENVELOPE</span></div>
+          <div className="viewport-bottom"><span>DRAG TO ROTATE</span><span>SCROLL TO ZOOM</span><span>MODEL / SPLIT-5 · BARREL PROFILE</span></div>
           <div className="view-caption"><b>01</b><span>FORGED ALUMINIUM<br/><small>PARAMETRIC MONOBLOCK</small></span></div>
         </section>
       </section>

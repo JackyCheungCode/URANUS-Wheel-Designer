@@ -27,25 +27,28 @@ export default function ParametricWheel({ design, selectedNodeId, onNodeMove }: 
   const nodeRef = useRef<THREE.Mesh>(null);
   const selectedNode = design.nodes.find((node) => node.id === selectedNodeId);
 
-  useEffect(() => () => {
-    spokeGeometries.forEach((geometry) => geometry.dispose());
-  }, [spokeGeometries]);
+  const resources = useMemo(() => ({
+    geometries: [...spokeGeometries, rimGeometry, lipGeometry],
+    materials: [metal, barrel],
+  }), [spokeGeometries, rimGeometry, lipGeometry, metal, barrel]);
+  const resourcesRef = useRef(resources);
+  const mountedRef = useRef(false);
 
-  useEffect(() => () => {
-    rimGeometry.dispose();
-  }, [rimGeometry]);
-
-  useEffect(() => () => {
-    lipGeometry.dispose();
-  }, [lipGeometry]);
-
-  useEffect(() => () => {
-    metal.dispose();
-  }, [metal]);
-
-  useEffect(() => () => {
-    barrel.dispose();
-  }, [barrel]);
+  useEffect(() => {
+    mountedRef.current = true;
+    resourcesRef.current = resources;
+    return () => {
+      mountedRef.current = false;
+      queueMicrotask(() => {
+        // React StrictMode performs a simulated cleanup/remount. Dispose only
+        // after a real replacement or unmount, not during that probe cycle.
+        if (resourcesRef.current !== resources || !mountedRef.current) {
+          resources.geometries.forEach((geometry) => geometry.dispose());
+          resources.materials.forEach((material) => material.dispose());
+        }
+      });
+    };
+  }, [resources]);
 
   const syncNodePosition = () => {
     const position = nodeRef.current?.position;

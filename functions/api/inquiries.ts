@@ -45,14 +45,19 @@ const isFiniteInRange = (value: unknown, min: number, max: number) =>
 
 const validateWheelPayload = (wheel: Record<string, unknown>): string | null => {
   const ranges: Array<[string, number, number]> = [
-    ['diameterInches', 18, 24],
-    ['widthInches', 7, 12],
-    ['offsetMm', -30, 60],
-    ['spokeCount', 3, 12],
-    ['pcdMm', 98, 150],
-    ['centerBoreMm', 50, 90],
-    ['boltHoleCount', 4, 8],
-    ['boltHoleDiameterMm', 10, 18],
+    ['diameterInches', 18, 24], ['widthInches', 7, 12], ['offsetMm', -30, 60],
+    ['spokeCount', 3, 12], ['faceDepth', 0.35, 1.1], ['spokeThickness', 0.08, 0.28],
+    ['edgeRadius', 0.002, 0.035], ['rearReliefDepth', 0.006, 0.045], ['rearRibWidth', 0.08, 0.3],
+    ['pcdMm', 98, 150], ['centerBoreMm', 50, 90], ['boltHoleCount', 4, 8],
+    ['boltHoleDiameterMm', 10, 18], ['boltSeatDepth', 0.008, 0.035],
+    ['centerBoreChamferMm', 0.3, 3], ['mountingPadRadius', 0.28, 0.46],
+    ['mountingPadDepth', 0.025, 0.09], ['brakeDiscDiameterMm', 250, 420],
+    ['brakeDiscThicknessMm', 18, 45], ['caliperRadialDepthMm', 40, 100],
+    ['caliperAxialWidthMm', 25, 65], ['outerLipDepthMm', 10, 28],
+    ['innerLipDepthMm', 10, 28], ['dropCenterWidthMm', 35, 110],
+    ['dropCenterDepthMm', 10, 35], ['barrelWallThicknessMm', 3, 8],
+    ['outerRadius', 0.8, 1.2], ['innerRadius', 0.3, 0.7], ['hubRadius', 0.14, 0.32],
+    ['barrelDepth', 0.08, 0.3],
   ];
   for (const [key, min, max] of ranges) {
     if (!isFiniteInRange(wheel[key], min, max)) return `Invalid wheel parameter: ${key}.`;
@@ -61,6 +66,10 @@ const validateWheelPayload = (wheel: Record<string, unknown>): string | null => 
     return 'Spoke count and bolt-hole count must be whole numbers.';
   }
   if (![4, 5, 6, 8].includes(wheel.boltHoleCount as number)) return 'Unsupported bolt-hole count.';
+  if (wheel.boltSeatType !== 'conical' && wheel.boltSeatType !== 'spherical') return 'Unsupported bolt-seat type.';
+  if (typeof wheel.id !== 'string' || !wheel.id.trim() || wheel.id.length > 100) return 'Invalid wheel design identifier.';
+  if (typeof wheel.name !== 'string' || !wheel.name.trim() || wheel.name.length > 160) return 'Invalid wheel design name.';
+  if (typeof wheel.finish !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(wheel.finish)) return 'Invalid wheel finish color.';
   if (!Array.isArray(wheel.nodes) || wheel.nodes.length < 2 || wheel.nodes.length > 200) {
     return 'Wheel topology must contain between 2 and 200 nodes.';
   }
@@ -77,10 +86,19 @@ const validateWheelPayload = (wheel: Record<string, unknown>): string | null => 
     const point = item.point as Record<string, unknown>;
     if (!isFiniteInRange(point.x, -2, 2) || !isFiniteInRange(point.y, -2, 2)) return 'Wheel node coordinates are outside the supported preview range.';
     if (!isFiniteInRange(item.width, 0.005, 0.5)) return 'Wheel node width is outside the supported preview range.';
+    if (!['hub', 'split', 'rim'].includes(String(item.kind))) return 'Wheel node has an unsupported kind.';
+    if (item.handle !== undefined) {
+      if (!item.handle || typeof item.handle !== 'object') return 'Wheel node handle is invalid.';
+      const handle = item.handle as Record<string, unknown>;
+      if (!isFiniteInRange(handle.x, -2, 2) || !isFiniteInRange(handle.y, -2, 2)) return 'Wheel node handle is outside the supported preview range.';
+    }
   }
+  const branchIds = new Set<string>();
   for (const branch of wheel.branches) {
     if (!branch || typeof branch !== 'object') return 'Invalid wheel branch.';
     const item = branch as Record<string, unknown>;
+    if (typeof item.id !== 'string' || !item.id.trim() || branchIds.has(item.id)) return 'Wheel branch identifiers must be unique.';
+    branchIds.add(item.id);
     if (!Array.isArray(item.nodeIds) || item.nodeIds.length < 2 || item.nodeIds.length > 100) return 'Each wheel branch must reference at least two nodes.';
     if (item.nodeIds.some((id) => typeof id !== 'string' || !nodeIds.has(id))) return 'A wheel branch references an unknown node.';
   }

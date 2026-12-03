@@ -2,7 +2,7 @@ import { Canvas } from '@react-three/fiber';
 import { ContactShadows, Environment, OrbitControls } from '@react-three/drei';
 import { useMemo, useState } from 'react';
 import ParametricWheel from './viewport/ParametricWheel';
-import { analyzeSpokeGeometry, analyzeStructuralIntegration, getBrakeClearanceMm } from './model/spokeGeometry';
+import { analyzeSpokeGeometry, analyzeStructuralIntegration, analyzeGeneratedPreviewMeshes, getBrakeClearanceMm } from './model/spokeGeometry';
 import {
   addBranchToDesign,
   addNodeToBranch,
@@ -37,7 +37,7 @@ export default function App() {
     [design.nodes, selectedNodeId],
   );
   const geometryErrors = useMemo(() => validateWheelDesign(design), [design]);
-  const geometryIssues = useMemo(() => [...analyzeSpokeGeometry(design), ...analyzeStructuralIntegration(design)], [design]);
+  const geometryIssues = useMemo(() => [...analyzeSpokeGeometry(design), ...analyzeStructuralIntegration(design), ...analyzeGeneratedPreviewMeshes(design)], [design]);
 
   const update = (patch: Partial<WheelDesign>) =>
     setDesign((current) => clampDesign({ ...current, ...patch }));

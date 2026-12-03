@@ -3,7 +3,7 @@ import type { SpokeNode, Vec2, WheelDesign } from './wheelSchema';
 
 type SpokeSample = { point: Vec2; width: number };
 
-function sampleBranch(nodes: SpokeNode[], samplesPerSegment = 8): SpokeSample[] {
+function sampleBranch(nodes: SpokeNode[], samplesPerSegment = 12): SpokeSample[] {
   const clean = nodes.filter((node, index) =>
     index === 0 || Math.hypot(
       node.point.x - nodes[index - 1].point.x,
@@ -12,23 +12,36 @@ function sampleBranch(nodes: SpokeNode[], samplesPerSegment = 8): SpokeSample[] 
   );
   if (clean.length < 2) return [];
 
-  const curve = new THREE.CatmullRomCurve3(
-    clean.map((node) => new THREE.Vector3(node.point.x, node.point.y, 0)),
-    false,
-    'centripetal',
-  );
   const result: SpokeSample[] = [];
-  const segmentCount = clean.length - 1;
-  const totalSamples = segmentCount * samplesPerSegment;
-
-  for (let index = 0; index <= totalSamples; index += 1) {
-    const t = index / totalSamples;
-    const point = curve.getPoint(t);
-    const scaled = t * segmentCount;
-    const segment = Math.min(segmentCount - 1, Math.floor(scaled));
-    const localT = index === totalSamples ? 1 : scaled - segment;
-    const width = THREE.MathUtils.lerp(clean[segment].width, clean[segment + 1].width, localT);
-    result.push({ point: { x: point.x, y: point.y }, width });
+  for (let segment = 0; segment < clean.length - 1; segment += 1) {
+    const start = clean[segment];
+    const end = clean[segment + 1];
+    const previous = clean[Math.max(0, segment - 1)];
+    const next = clean[Math.min(clean.length - 1, segment + 2)];
+    const defaultStart = {
+      x: (end.point.x - previous.point.x) / 6,
+      y: (end.point.y - previous.point.y) / 6,
+    };
+    const defaultEnd = {
+      x: (next.point.x - start.point.x) / 6,
+      y: (next.point.y - start.point.y) / 6,
+    };
+    const out = start.handle ?? defaultStart;
+    const incoming = end.handle ?? defaultEnd;
+    const curve = new THREE.CubicBezierCurve3(
+      new THREE.Vector3(start.point.x, start.point.y, 0),
+      new THREE.Vector3(start.point.x + out.x, start.point.y + out.y, 0),
+      new THREE.Vector3(end.point.x - incoming.x, end.point.y - incoming.y, 0),
+      new THREE.Vector3(end.point.x, end.point.y, 0),
+    );
+    for (let step = segment === 0 ? 0 : 1; step <= samplesPerSegment; step += 1) {
+      const t = step / samplesPerSegment;
+      const point = curve.getPoint(t);
+      result.push({
+        point: { x: point.x, y: point.y },
+        width: THREE.MathUtils.lerp(start.width, end.width, t),
+      });
+    }
   }
   return result;
 }

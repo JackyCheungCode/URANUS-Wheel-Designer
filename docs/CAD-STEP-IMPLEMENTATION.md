@@ -56,3 +56,20 @@ Before adding wheel geometry, verify that the production Vite build resolves the
 ### Dependency and licensing note
 
 Replicad and its OpenCascade.js package are distributed under LGPL-2.1-only according to their published package metadata. Review the applicable license obligations and distribution model before production release.
+
+
+### Implemented: canonical millimetre mounting-interface prototype
+
+- The CAD worker now accepts the current `WheelDesign` and creates a real OpenCascade B-rep mounting interface in millimetres.
+- The mounting pad is created from a circular sketch and extrusion. The centre bore and each PCD bolt hole are cut with separate cylindrical B-rep tools; no preview mesh is converted.
+- The pad radius is derived from the existing normalized `mountingPadRadius / outerRadius` ratio and nominal wheel diameter. The current schema does not define mounting-pad thickness in millimetres, so this prototype uses an explicit **12 mm provisional thickness**. This value is not a released engineering specification.
+- The editor exposes **STEP · MOUNTING INTERFACE**. The file name and status identify this as an interface prototype, not a complete wheel.
+- The worker rejects non-finite dimensions and a bolt-hole envelope that does not fit inside the pad before attempting the boolean cuts.
+
+### Remaining CAD build sequence
+
+1. Define controlled physical dimensions for all face, hub, spoke and barrel parameters; normalized preview values must not silently become manufacturing dimensions.
+2. Build a standards-reviewed barrel cross-section and revolve it into a B-rep.
+3. Convert spoke branch curves into closed CAD profiles, extrude/loft them, and fuse them to the hub and barrel with explicit boolean-failure handling.
+4. Add specified seat/chamfer geometry, then validate solid topology, volume, bounding dimensions and hole measurements.
+5. Run browser WASM tests and reopen STEP in an independent CAD application. CI build success alone is not runtime validation.

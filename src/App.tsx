@@ -1,6 +1,6 @@
 import { Canvas } from '@react-three/fiber';
 import { ContactShadows, Environment, OrbitControls } from '@react-three/drei';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import ParametricWheel from './viewport/ParametricWheel';
 import { analyzeSpokeGeometry, analyzeStructuralIntegration, analyzeGeneratedPreviewMeshes, getBrakeClearanceMm } from './model/spokeGeometry';
 import { createPreviewStlBlob } from './model/wheelExport';
@@ -149,7 +149,7 @@ export default function App() {
     URL.revokeObjectURL(url);
   };
 
-  const exportInquiryPackage = (event: React.FormEvent<HTMLFormElement>) => {
+  const exportInquiryPackage = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const inquiry = {
       schema: 'uranus-wheel-inquiry',

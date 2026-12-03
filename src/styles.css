@@ -25,3 +25,5 @@
 .seat-choice button{font-size:8px;letter-spacing:.04em}
 
 .fitment-readout{display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding:12px;background:#eeefed;font:8px 'DM Mono',monospace;letter-spacing:.06em;color:#777}.fitment-readout b{font:600 13px Manrope;color:#202326;letter-spacing:0}
+
+.brake-clearance-readout{display:flex;flex-direction:column;gap:6px;margin-top:16px;padding:12px;background:#eeefed;font:8px 'DM Mono',monospace;letter-spacing:.06em;color:#777}.brake-clearance-readout b{font:600 18px Manrope;color:#202326;letter-spacing:0}.brake-clearance-readout small{font-size:8px;color:#8a6652}

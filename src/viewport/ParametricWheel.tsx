@@ -5,6 +5,7 @@ import type { WheelDesign, Vec2 } from '../model/wheelSchema';
 import {
   createHubFlangeGeometry,
   createInnerLipGeometry,
+  createMountingPadGeometry,
   createRearHubGeometry,
   createRearRibGeometries,
   createSpokeGeometries,
@@ -22,6 +23,7 @@ export default function ParametricWheel({ design, selectedNodeId, onNodeMove }: 
   const spokeGeometries = useMemo(() => createSpokeGeometries(design), [design]);
   const rearRibs = useMemo(() => createRearRibGeometries(design), [design]);
   const rearHub = useMemo(() => createRearHubGeometry(design), [design.hubRadius]);
+  const mountingPad = useMemo(() => createMountingPadGeometry(design), [design.pcdMm, design.centerBoreMm, design.boltHoleCount, design.boltHoleDiameterMm, design.mountingPadRadius, design.mountingPadDepth, design.diameterInches, design.outerRadius, design.faceDepth, design.rearReliefDepth]);
   const rimGeometry = useMemo(() => createWheelRimGeometry(design), [design.outerRadius]);
   const lipGeometry = useMemo(() => createInnerLipGeometry(design), [design.innerRadius, design.outerRadius]);
   const junctions = useMemo(() => createSpokeJunctions(design), [design]);
@@ -36,9 +38,9 @@ export default function ParametricWheel({ design, selectedNodeId, onNodeMove }: 
   const selectedNode = design.nodes.find((node) => node.id === selectedNodeId);
 
   const resources = useMemo(() => ({
-    geometries: [...spokeGeometries, ...rearRibs, rimGeometry, lipGeometry, hubFlange, rearHub, ...junctions.map((item) => item.geometry)],
+    geometries: [...spokeGeometries, ...rearRibs, rimGeometry, lipGeometry, hubFlange, rearHub, ...junctions.map((item) => item.geometry), mountingPad],
     materials: [metal, barrel],
-  }), [spokeGeometries, rearRibs, rimGeometry, lipGeometry, hubFlange, rearHub, junctions, metal, barrel]);
+  }), [spokeGeometries, rearRibs, rimGeometry, lipGeometry, hubFlange, rearHub, mountingPad, junctions, metal, barrel]);
   const resourcesRef = useRef(resources);
   const mountedRef = useRef(false);
 
@@ -95,6 +97,7 @@ export default function ParametricWheel({ design, selectedNodeId, onNodeMove }: 
         <cylinderGeometry args={[design.hubRadius, design.hubRadius, design.faceDepth * 0.22, 64]} />
       </mesh>
       <mesh geometry={rearHub} position={[0, 0, -design.faceDepth * 0.1 - 0.025]} material={barrel} castShadow receiveShadow />
+      <mesh geometry={mountingPad} material={metal} castShadow receiveShadow />
       <mesh position={[0, 0, design.faceDepth * 0.13]} material={barrel}>
         <cylinderGeometry args={[design.hubRadius * 0.48, design.hubRadius * 0.48, design.faceDepth * 0.08, 48]} />
       </mesh>

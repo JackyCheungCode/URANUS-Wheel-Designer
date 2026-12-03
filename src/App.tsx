@@ -3,6 +3,7 @@ import { ContactShadows, Environment, OrbitControls } from '@react-three/drei';
 import { useMemo, useState } from 'react';
 import ParametricWheel from './viewport/ParametricWheel';
 import { analyzeSpokeGeometry, analyzeStructuralIntegration, analyzeGeneratedPreviewMeshes, getBrakeClearanceMm } from './model/spokeGeometry';
+import { createPreviewStlBlob } from './model/wheelExport';
 import {
   addBranchToDesign,
   addNodeToBranch,
@@ -136,6 +137,18 @@ export default function App() {
     const link = document.createElement('a');
     link.href = url;
     link.download = `uranus-${design.id}-design-v1.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const exportPreviewStl = () => {
+    const blob = createPreviewStlBlob(design);
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `uranus-${design.id}-preview-normalized.stl`;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -396,7 +409,7 @@ export default function App() {
           <div className="inspection-tools">
             <button className={sectionMode ? 'active' : ''} onClick={() => setSectionMode((value) => !value)}>SECTION CUT</button>
             <button className={showDimensions ? 'active' : ''} onClick={() => setShowDimensions((value) => !value)}>DIMENSIONS</button>
-            <button onClick={exportDesignJson}>EXPORT JSON</button>\n            <button onClick={exportEngineeringReport}>REPORT</button>
+            <button onClick={exportDesignJson}>EXPORT JSON</button>\n            <button onClick={exportEngineeringReport}>REPORT</button>\n            <button onClick={exportPreviewStl}>STL PREVIEW</button>
             <label><input type="checkbox" checked={showBarrel} onChange={(event) => setShowBarrel(event.target.checked)}/> BARREL</label>
             <label><input type="checkbox" checked={showFace} onChange={(event) => setShowFace(event.target.checked)}/> FACE</label>
             <label><input type="checkbox" checked={showRear} onChange={(event) => setShowRear(event.target.checked)}/> REAR</label>

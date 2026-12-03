@@ -110,7 +110,11 @@ export default function App() {
             <ambientLight intensity={1.2}/>
             <directionalLight position={[4, 6, 5]} intensity={2.1} castShadow/>
             <directionalLight position={[-4, 2, -3]} intensity={1.1}/>
-            <ParametricWheel design={design}/>
+            <ParametricWheel
+              design={design}
+              selectedNodeId={selectedNodeId}
+              onNodeMove={(point) => setDesign((current) => updateNodePoint(current, selectedNodeId, point))}
+            />
             <Environment preset="studio"/>
             <ContactShadows position={[0, -1.2, 0]} opacity={0.22} scale={5} blur={2.5}/>
             <OrbitControls enablePan={false} minDistance={2.5} maxDistance={8}/>

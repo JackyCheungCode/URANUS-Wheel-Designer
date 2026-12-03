@@ -190,12 +190,12 @@ workerScope.addEventListener('message', async (event: MessageEvent<CadRequest>) 
         }
       }
 
-      // Keep the hub core just inside the bolt-hole inner edge so the mounting holes remain unobstructed.
-      const hubRadiusMm = Math.min(design.hubRadius * radialScaleMm, boltCircleRadiusMm - boltHoleRadiusMm - 1);
       const hubThicknessMm = design.faceDepth * 0.22 * 100;
       const boreRadiusMm = design.centerBoreMm / 2;
       const boltCircleRadiusMm = design.pcdMm / 2;
       const boltHoleRadiusMm = design.boltHoleDiameterMm / 2;
+      // Keep the hub core just inside the bolt-hole inner edge so the mounting holes remain unobstructed.
+      const hubRadiusMm = Math.min(design.hubRadius * radialScaleMm, boltCircleRadiusMm - boltHoleRadiusMm - 1);
       const padRadiusMm = (design.mountingPadRadius / design.outerRadius) * outerRadiusMm;
       const padThicknessMm = 12;
       if (hubRadiusMm <= boreRadiusMm || padRadiusMm <= boltCircleRadiusMm + boltHoleRadiusMm) {
@@ -211,7 +211,7 @@ workerScope.addEventListener('message', async (event: MessageEvent<CadRequest>) 
       const boreCutter = drawCircle(boreRadiusMm).sketchOnPlane('XY', cutterStartZ).extrude(cutterLength).asShape3D();
       hub = hub.cut(boreCutter);
       if (hub.solids.length !== 1) throw new Error('Hub flange B-rep validation failed.');
-      parts.push({ shape: hub, name: 'Hub flange - bore and bolt pattern', color: design.finish });
+      parts.push({ shape: hub, name: 'Hub flange - centre bore', color: design.finish });
 
       let pad: Shape3D = drawCircle(padRadiusMm)
         .sketchOnPlane('XY', -14)

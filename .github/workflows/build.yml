@@ -20,3 +20,12 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Typecheck and build
         run: npm run build
+      - name: Bundle Pages Functions
+        run: npx --yes wrangler@4 pages functions build functions --outfile dist/_worker.js
+      - name: Upload production Pages artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pages-production
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7

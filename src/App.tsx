@@ -34,7 +34,7 @@ export default function App() {
   };
 
   const cameraPosition: [number, number, number] = view === 'FRONT'
-    ? [0, 0, 4.4]
+    ? [0, 4.4, 0]
     : view === 'SIDE' ? [4.4, 0, 0] : [3.2, 2.2, 4.5];
 
   return (

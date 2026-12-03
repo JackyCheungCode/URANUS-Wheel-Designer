@@ -34,6 +34,10 @@ export type WheelDesign = {
   centerBoreChamferMm: number;
   mountingPadRadius: number;
   mountingPadDepth: number;
+  brakeDiscDiameterMm: number;
+  brakeDiscThicknessMm: number;
+  caliperRadialDepthMm: number;
+  caliperAxialWidthMm: number;
   outerRadius: number;
   innerRadius: number;
   hubRadius: number;
@@ -64,6 +68,10 @@ export const splitFiveSpokeDefault: WheelDesign = {
   centerBoreChamferMm: 1.2,
   mountingPadRadius: 0.36,
   mountingPadDepth: 0.055,
+  brakeDiscDiameterMm: 330,
+  brakeDiscThicknessMm: 28,
+  caliperRadialDepthMm: 65,
+  caliperAxialWidthMm: 42,
   outerRadius: 1,
   innerRadius: 0.48,
   hubRadius: 0.22,
@@ -102,6 +110,10 @@ export function clampDesign(design: WheelDesign): WheelDesign {
     centerBoreChamferMm: Math.min(3, Math.max(0.3, design.centerBoreChamferMm)),
     mountingPadRadius: Math.min(0.46, Math.max(0.28, design.mountingPadRadius)),
     mountingPadDepth: Math.min(0.09, Math.max(0.025, design.mountingPadDepth)),
+    brakeDiscDiameterMm: Math.min(420, Math.max(250, design.brakeDiscDiameterMm)),
+    brakeDiscThicknessMm: Math.min(45, Math.max(18, design.brakeDiscThicknessMm)),
+    caliperRadialDepthMm: Math.min(100, Math.max(40, design.caliperRadialDepthMm)),
+    caliperAxialWidthMm: Math.min(65, Math.max(25, design.caliperAxialWidthMm)),
     outerRadius: Math.min(1.2, Math.max(0.8, design.outerRadius)),
     innerRadius: Math.min(0.7, Math.max(0.3, design.innerRadius)),
     hubRadius: Math.min(0.32, Math.max(0.14, design.hubRadius)),
@@ -127,6 +139,10 @@ export function validateWheelDesign(design: WheelDesign): string[] {
   if (!Number.isFinite(design.boltSeatDepth) || design.boltSeatDepth < 0.008 || design.boltSeatDepth > 0.035) errors.push('Bolt seat depth is outside the preview range');
   if (!Number.isFinite(design.centerBoreChamferMm) || design.centerBoreChamferMm < 0.3 || design.centerBoreChamferMm > 3) errors.push('Center bore chamfer is outside the preview range');
   if (!Number.isFinite(design.mountingPadRadius) || design.mountingPadRadius < 0.28 || design.mountingPadRadius > 0.46) errors.push('Mounting pad radius is outside the preview range');
+  if (!Number.isFinite(design.brakeDiscDiameterMm) || design.brakeDiscDiameterMm < 250 || design.brakeDiscDiameterMm > 420) errors.push('Brake disc diameter is outside the preview range');
+  if (!Number.isFinite(design.brakeDiscThicknessMm) || design.brakeDiscThicknessMm < 18 || design.brakeDiscThicknessMm > 45) errors.push('Brake disc thickness is outside the preview range');
+  if (!Number.isFinite(design.caliperRadialDepthMm) || design.caliperRadialDepthMm < 40 || design.caliperRadialDepthMm > 100) errors.push('Caliper radial depth is outside the preview range');
+  if (!Number.isFinite(design.caliperAxialWidthMm) || design.caliperAxialWidthMm < 25 || design.caliperAxialWidthMm > 65) errors.push('Caliper axial width is outside the preview range');
   if (!Number.isFinite(design.mountingPadDepth) || design.mountingPadDepth < 0.025 || design.mountingPadDepth > 0.09) errors.push('Mounting pad depth is outside the preview range');
 
   for (const node of design.nodes) {

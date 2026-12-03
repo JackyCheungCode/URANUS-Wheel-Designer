@@ -3,9 +3,7 @@ import { STLExporter } from 'three/examples/jsm/exporters/STLExporter.js';
 import type { WheelDesign } from './wheelSchema';
 import {
   createBoltSeatGeometries,
-  createBrakeDiscGeometry,
   createBarrelProfileGeometry,
-  createCaliperEnvelopeGeometry,
   createCenterBoreChamferGeometry,
   createHubFlangeGeometry,
   createInnerLipGeometry,
@@ -17,14 +15,12 @@ import {
   createWheelRimGeometry,
 } from './spokeGeometry';
 
-/** Rebuilds the visible design assembly for mesh export. All dimensions remain preview-normalized. */
+/** Rebuilds the wheel-only preview assembly. Brake disc and caliper envelopes are vehicle-side references, not wheel components. */
 export function buildWheelExportGroup(design: WheelDesign): THREE.Group {
   const root = new THREE.Group();
   root.rotation.x = Math.PI / 2;
   const metal = new THREE.MeshStandardMaterial({ color: design.finish });
   const dark = new THREE.MeshStandardMaterial({ color: '#202326' });
-  const brake = new THREE.MeshStandardMaterial({ color: '#858b90' });
-  const caliper = new THREE.MeshStandardMaterial({ color: '#9b3c31' });
   const add = (geometry: THREE.BufferGeometry, material = metal, parent: THREE.Object3D = root, position?: THREE.Vector3) => {
     const mesh = new THREE.Mesh(geometry, material);
     if (position) mesh.position.copy(position);
@@ -70,12 +66,10 @@ export function buildWheelExportGroup(design: WheelDesign): THREE.Group {
   add(createMountingPadGeometry(design));
   createBoltSeatGeometries(design).forEach((geometry) => add(geometry, dark));
   add(createCenterBoreChamferGeometry(design), dark);
-  add(createBrakeDiscGeometry(design), brake);
-  add(createCaliperEnvelopeGeometry(design), caliper);
   return root;
 }
 
-/** Binary STL export of the current normalized preview assembly, not manufacturing-scale CAD. */
+/** Binary STL export of the wheel-only normalized preview. This is not manufacturing-scale CAD. */
 export function createPreviewStlBlob(design: WheelDesign): Blob {
   const root = buildWheelExportGroup(design);
   const exporter = new STLExporter();
@@ -83,12 +77,15 @@ export function createPreviewStlBlob(design: WheelDesign): Blob {
   const blob = typeof output === 'string'
     ? new Blob([output], { type: 'model/stl' })
     : new Blob([output.buffer.slice(output.byteOffset, output.byteOffset + output.byteLength) as ArrayBuffer], { type: 'model/stl' });
+  const geometries = new Set<THREE.BufferGeometry>();
+  const materials = new Set<THREE.Material>();
   root.traverse((object) => {
-    if (object instanceof THREE.Mesh) object.geometry.dispose();
+    if (!(object instanceof THREE.Mesh)) return;
+    geometries.add(object.geometry);
+    if (Array.isArray(object.material)) object.material.forEach((material) => materials.add(material));
+    else materials.add(object.material);
   });
-  root.traverse((object) => {
-    if (object instanceof THREE.Mesh && Array.isArray(object.material)) object.material.forEach((material) => material.dispose());
-    else if (object instanceof THREE.Mesh) (object.material as THREE.Material).dispose();
-  });
+  geometries.forEach((geometry) => geometry.dispose());
+  materials.forEach((material) => material.dispose());
   return blob;
 }

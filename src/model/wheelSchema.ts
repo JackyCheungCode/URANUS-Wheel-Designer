@@ -129,3 +129,61 @@ export function updateNodePoint(
     ),
   };
 }
+
+function nextId(prefix: string, existing: string[]): string {
+  let index = 1;
+  while (existing.includes(`${prefix}-${index}`)) index += 1;
+  return `${prefix}-${index}`;
+}
+
+export function addNodeToBranch(design: WheelDesign, branchId: string, anchorNodeId: string): WheelDesign {
+  const branch = design.branches.find((item) => item.id === branchId);
+  if (!branch) return design;
+  const anchorIndex = branch.nodeIds.indexOf(anchorNodeId);
+  if (anchorIndex < 0) return design;
+  const nextIndex = anchorIndex < branch.nodeIds.length - 1 ? anchorIndex + 1 : anchorIndex - 1;
+  if (nextIndex < 0) return design;
+  const anchor = design.nodes.find((node) => node.id === branch.nodeIds[anchorIndex]);
+  const neighbor = design.nodes.find((node) => node.id === branch.nodeIds[nextIndex]);
+  if (!anchor || !neighbor) return design;
+  const id = nextId('node', design.nodes.map((node) => node.id));
+  const node: SpokeNode = {
+    id,
+    point: {
+      x: (anchor.point.x + neighbor.point.x) / 2,
+      y: (anchor.point.y + neighbor.point.y) / 2,
+    },
+    width: (anchor.width + neighbor.width) / 2,
+    kind: 'split',
+  };
+  const insertAt = Math.max(anchorIndex, nextIndex);
+  const nodeIds = [...branch.nodeIds];
+  nodeIds.splice(insertAt, 0, id);
+  return {
+    ...design,
+    nodes: [...design.nodes, node],
+    branches: design.branches.map((item) => item.id === branchId ? { ...item, nodeIds } : item),
+  };
+}
+
+export function deleteNodeFromDesign(design: WheelDesign, nodeId: string): WheelDesign {
+  const node = design.nodes.find((item) => item.id === nodeId);
+  if (!node || node.kind === 'hub') return design;
+  const nodes = design.nodes.filter((item) => item.id !== nodeId);
+  const branches = design.branches
+    .map((branch) => ({ ...branch, nodeIds: branch.nodeIds.filter((id) => id !== nodeId) }))
+    .filter((branch) => branch.nodeIds.length >= 2);
+  return branches.length > 0 ? { ...design, nodes, branches } : design;
+}
+
+export function addBranchToDesign(design: WheelDesign, sourceBranchId: string): WheelDesign {
+  const source = design.branches.find((branch) => branch.id === sourceBranchId);
+  if (!source) return design;
+  const id = nextId('branch', design.branches.map((branch) => branch.id));
+  return { ...design, branches: [...design.branches, { id, nodeIds: [...source.nodeIds] }] };
+}
+
+export function deleteBranchFromDesign(design: WheelDesign, branchId: string): WheelDesign {
+  if (design.branches.length <= 1) return design;
+  return { ...design, branches: design.branches.filter((branch) => branch.id !== branchId) };
+}

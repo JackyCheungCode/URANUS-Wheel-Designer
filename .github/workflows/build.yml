@@ -1,4 +1,4 @@
-name: Build and validate (engineering report V2)
+name: Build and validate (mesh integrity audit)
 
 on:
   push:

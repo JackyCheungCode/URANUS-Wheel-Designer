@@ -462,3 +462,60 @@ export function analyzeStructuralIntegration(design: WheelDesign): GeometryIssue
   }
   return issues;
 }
+
+/**
+ * Audits generated preview meshes for basic numerical integrity.
+ * This is not a watertight/manifold, CAD-kernel, strength, or manufacturing validation.
+ */
+export function analyzeGeneratedPreviewMeshes(design: WheelDesign): GeometryIssue[] {
+  const issues: GeometryIssue[] = [];
+  const meshes: Array<{ id: string; geometry: THREE.BufferGeometry }> = [
+    ...createSpokeGeometries(design).map((geometry, index) => ({ id: `SPOKE_${index + 1}`, geometry })),
+    { id: 'BARREL', geometry: createBarrelProfileGeometry(design) },
+    { id: 'OUTER_RIM', geometry: createWheelRimGeometry(design) },
+    { id: 'INNER_LIP', geometry: createInnerLipGeometry(design) },
+    { id: 'MOUNTING_PAD', geometry: createMountingPadGeometry(design) },
+  ];
+
+  for (const { id, geometry } of meshes) {
+    const position = geometry.getAttribute('position');
+    if (!position || position.count < 3) {
+      issues.push({ branchId: id, code: 'EMPTY_PREVIEW_MESH', severity: 'error', message: `${id}: generated preview mesh has insufficient vertex data.` });
+      geometry.dispose();
+      continue;
+    }
+
+    let nonFinite = false;
+    for (let vertex = 0; vertex < position.count; vertex += 1) {
+      if (!Number.isFinite(position.getX(vertex)) || !Number.isFinite(position.getY(vertex)) || !Number.isFinite(position.getZ(vertex))) {
+        nonFinite = true;
+        break;
+      }
+    }
+    if (nonFinite) {
+      issues.push({ branchId: id, code: 'NON_FINITE_MESH_VERTEX', severity: 'error', message: `${id}: generated preview mesh contains non-finite vertex coordinates.` });
+    }
+
+    const index = geometry.getIndex();
+    const triangleCount = index ? index.count / 3 : position.count / 3;
+    let degenerate = 0;
+    const a = new THREE.Vector3();
+    const b = new THREE.Vector3();
+    const c = new THREE.Vector3();
+    for (let triangle = 0; triangle < triangleCount; triangle += 1) {
+      const ia = index ? index.getX(triangle * 3) : triangle * 3;
+      const ib = index ? index.getX(triangle * 3 + 1) : triangle * 3 + 1;
+      const ic = index ? index.getX(triangle * 3 + 2) : triangle * 3 + 2;
+      a.fromBufferAttribute(position, ia);
+      b.fromBufferAttribute(position, ib);
+      c.fromBufferAttribute(position, ic);
+      const area2 = b.clone().sub(a).cross(c.clone().sub(a)).lengthSq();
+      if (!Number.isFinite(area2) || area2 < 1e-18) degenerate += 1;
+    }
+    if (degenerate > 0) {
+      issues.push({ branchId: id, code: 'DEGENERATE_MESH_TRIANGLES', severity: 'warning', message: `${id}: ${degenerate} degenerate or numerically invalid triangle(s) detected in the preview mesh.` });
+    }
+    geometry.dispose();
+  }
+  return issues;
+}

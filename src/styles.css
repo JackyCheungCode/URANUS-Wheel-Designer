@@ -76,3 +76,5 @@
 .quote-success{background:#e7eee8;color:#315b3e}
 .quote-error{background:#f4e8e5;color:#8a3428}
 .quote-actions button:disabled{opacity:.55;cursor:wait}
+
+.quote-honeypot{position:absolute!important;left:-10000px!important;top:auto!important;width:1px!important;height:1px!important;overflow:hidden!important}

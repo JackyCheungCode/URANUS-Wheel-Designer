@@ -401,3 +401,64 @@ export function createBarrelProfileGeometry(design: WheelDesign): THREE.LatheGeo
   geometry.computeVertexNormals();
   return geometry;
 }
+
+export function analyzeStructuralIntegration(design: WheelDesign): GeometryIssue[] {
+  const issues: GeometryIssue[] = [];
+  const referenced = new Set<string>();
+  const branchSignatures = new Set<string>();
+
+  for (const branch of design.branches) {
+    const ids = branch.nodeIds;
+    ids.forEach((id) => referenced.add(id));
+    const signature = [...ids].sort().join('|');
+    if (branchSignatures.has(signature)) {
+      issues.push({ branchId: branch.id, code: 'DUPLICATE_BRANCH', severity: 'warning', message: `${branch.id}: duplicate branch topology detected.` });
+    }
+    branchSignatures.add(signature);
+
+    const nodes = ids.map((id) => design.nodes.find((node) => node.id === id));
+    if (nodes.some((node) => !node)) {
+      issues.push({ branchId: branch.id, code: 'MISSING_NODE_REFERENCE', severity: 'error', message: `${branch.id}: references a node that no longer exists.` });
+      continue;
+    }
+    const validNodes = nodes.filter((node): node is SpokeNode => Boolean(node));
+    if (validNodes.length < 2) {
+      issues.push({ branchId: branch.id, code: 'SHORT_BRANCH', severity: 'error', message: `${branch.id}: at least two nodes are required to form a spoke branch.` });
+      continue;
+    }
+    if (validNodes[0].kind !== 'hub') {
+      issues.push({ branchId: branch.id, code: 'INVALID_HUB_CONNECTION', severity: 'warning', message: `${branch.id}: branch does not begin at a hub junction.` });
+    }
+    if (validNodes[validNodes.length - 1].kind !== 'rim') {
+      issues.push({ branchId: branch.id, code: 'INVALID_RIM_CONNECTION', severity: 'warning', message: `${branch.id}: branch does not terminate at a rim junction.` });
+    }
+    const end = validNodes[validNodes.length - 1];
+    const endRadius = Math.hypot(end.point.x, end.point.y) + end.width / 2;
+    const barrelInnerRadius = design.outerRadius * 0.96 -
+      (design.barrelWallThicknessMm / (design.diameterInches * 25.4)) * design.outerRadius * 2;
+    if (endRadius < barrelInnerRadius - 0.055) {
+      issues.push({ branchId: branch.id, code: 'RIM_CONNECTION_GAP', severity: 'warning', message: `${branch.id}: spoke endpoint may not reach the barrel inner wall.` });
+    }
+    if (endRadius > barrelInnerRadius + 0.09) {
+      issues.push({ branchId: branch.id, code: 'BARREL_INTERFERENCE', severity: 'error', message: `${branch.id}: spoke endpoint extends beyond the barrel inner-wall envelope.` });
+    }
+  }
+
+  for (const node of design.nodes) {
+    if (!referenced.has(node.id)) {
+      issues.push({ branchId: 'TOPOLOGY', code: 'ORPHAN_NODE', severity: 'warning', message: `${node.id}: node is not referenced by any branch.` });
+    }
+  }
+
+  const scale = design.outerRadius / (design.diameterInches * 25.4);
+  const pcdRadius = design.pcdMm * scale / 2;
+  const boltRadius = design.boltHoleDiameterMm * scale / 2;
+  if (pcdRadius + boltRadius > design.mountingPadRadius) {
+    issues.push({ branchId: 'MOUNTING', code: 'BOLT_CIRCLE_OUTSIDE_PAD', severity: 'error', message: 'Bolt-hole envelope exceeds the mounting pad boundary.' });
+  }
+  const boreRadius = design.centerBoreMm * scale / 2;
+  if (boreRadius >= design.mountingPadRadius) {
+    issues.push({ branchId: 'MOUNTING', code: 'BORE_EXCEEDS_PAD', severity: 'error', message: 'Center bore reaches or exceeds the mounting pad boundary.' });
+  }
+  return issues;
+}

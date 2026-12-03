@@ -142,6 +142,51 @@ export default function App() {
     URL.revokeObjectURL(url);
   };
 
+  const exportEngineeringReport = () => {
+    const rows = [
+      ['Nominal diameter', `${design.diameterInches} in / ${(design.diameterInches * 25.4).toFixed(1)} mm`],
+      ['Nominal width', `${design.widthInches.toFixed(1)}J / ${(design.widthInches * 25.4).toFixed(1)} mm`],
+      ['Offset', `ET ${design.offsetMm > 0 ? '+' : ''}${design.offsetMm} mm`],
+      ['Estimated backspacing', `${(design.widthInches * 25.4 / 2 + design.offsetMm).toFixed(1)} mm (nominal estimate)`],
+      ['Spoke configuration', `${design.spokeCount} sectors / ${design.name}`],
+      ['PCD', `${design.pcdMm.toFixed(1)} mm`],
+      ['Center bore', `${design.centerBoreMm.toFixed(1)} mm`],
+      ['Bolt pattern', `${design.boltHoleCount} × ${design.pcdMm.toFixed(1)} mm`],
+      ['Bolt hole diameter', `${design.boltHoleDiameterMm.toFixed(1)} mm`],
+      ['Bolt seat', `${design.boltSeatType} / preview depth ${design.boltSeatDepth.toFixed(3)}`],
+      ['Barrel lips', `Outer ${design.outerLipDepthMm} mm / Inner ${design.innerLipDepthMm} mm`],
+      ['Drop center', `${design.dropCenterWidthMm} × ${design.dropCenterDepthMm} mm`],
+      ['Barrel wall', `${design.barrelWallThicknessMm} mm (preview input)`],
+      ['Brake disc', `${design.brakeDiscDiameterMm} × ${design.brakeDiscThicknessMm} mm`],
+      ['Estimated radial brake clearance', `${getBrakeClearanceMm(design).toFixed(1)} mm (simplified)`],
+    ];
+    const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char] ?? char);
+    const table = rows.map(([label, value]) => `<tr><th>${escapeHtml(label)}</th><td>${escapeHtml(value)}</td></tr>`).join('');
+    const issues = [...geometryErrors, ...geometryIssues.map((issue) => `${issue.severity.toUpperCase()}: ${issue.message}`)];
+    const html = `<!doctype html><html><head><meta charset="utf-8"><title>URANUS Engineering Report</title><style>
+      body{font:14px/1.55 Arial,sans-serif;color:#202426;max-width:900px;margin:40px auto;padding:0 28px}
+      header{display:flex;justify-content:space-between;border-bottom:2px solid #202426;padding-bottom:18px}
+      h1{font-size:24px;margin:0}small,.muted{color:#737a7d}table{width:100%;border-collapse:collapse;margin:24px 0}
+      th,td{text-align:left;padding:10px 12px;border-bottom:1px solid #dfe3e1}th{width:38%;font-weight:500;color:#687073}
+      .notice{background:#f1f2ef;padding:16px;margin-top:22px;font-size:12px}
+      .issues{white-space:pre-wrap;font-size:12px}.actions{margin:24px 0}
+      @media print{body{margin:12mm auto;padding:0}.actions{display:none}}
+    </style></head><body><header><div><h1>URANUS / Engineering Parameter Report</h1><div class="muted">${escapeHtml(design.name)} · ${escapeHtml(design.id)}</div></div><div class="muted">Generated ${new Date().toLocaleString()}</div></header>
+      <table><tbody>${table}</tbody></table>
+      <h2>Preview diagnostics</h2><div class="issues">${issues.length ? issues.map(escapeHtml).join('<br>') : 'No parameter errors or geometry issues reported by the current preview checks.'}</div>
+      <div class="notice"><b>Engineering limitation:</b> This report summarizes configurable inputs and preview-level calculations. It is not a controlled manufacturing drawing, CAD certification, vehicle fitment approval, structural analysis, fatigue assessment, or road-safety certification. Confirm all dimensions, tolerances, materials and interfaces with qualified engineering before manufacture.</div>
+      <div class="actions"><button onclick="window.print()">Print / Save as PDF</button></div></body></html>`;
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `uranus-${design.id}-engineering-report.html`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
+
   const cameraPosition: [number, number, number] = view === 'FRONT'
     ? [0, 4.4, 0]
     : view === 'REAR' ? [0, -4.4, 0]
@@ -351,7 +396,7 @@ export default function App() {
           <div className="inspection-tools">
             <button className={sectionMode ? 'active' : ''} onClick={() => setSectionMode((value) => !value)}>SECTION CUT</button>
             <button className={showDimensions ? 'active' : ''} onClick={() => setShowDimensions((value) => !value)}>DIMENSIONS</button>
-            <button onClick={exportDesignJson}>EXPORT JSON</button>
+            <button onClick={exportDesignJson}>EXPORT JSON</button>\n            <button onClick={exportEngineeringReport}>REPORT</button>
             <label><input type="checkbox" checked={showBarrel} onChange={(event) => setShowBarrel(event.target.checked)}/> BARREL</label>
             <label><input type="checkbox" checked={showFace} onChange={(event) => setShowFace(event.target.checked)}/> FACE</label>
             <label><input type="checkbox" checked={showRear} onChange={(event) => setShowRear(event.target.checked)}/> REAR</label>
@@ -360,6 +405,25 @@ export default function App() {
           <div className="viewport-bottom"><span>DRAG TO ROTATE</span><span>SCROLL TO ZOOM</span><span>MODEL / SPLIT-5 · SECTION INSPECTION</span></div>
           {showDimensions && <aside className="dimension-panel" aria-label="Engineering dimensions">
             <div className="dimension-panel-heading"><span>ENGINEERING INSPECTION</span><b>{view} VIEW</b></div>
+            <svg className="dimension-sketch" viewBox="0 0 240 142" role="img" aria-label={view === 'SIDE' ? 'Schematic wheel barrel side section' : 'Schematic wheel face bolt circle and center bore'}>
+              {view === 'SIDE' ? <>
+                <path d="M48 35 L62 35 L62 52 L76 52 L76 89 L62 89 L62 107 L48 107 M192 35 L178 35 L178 52 L164 52 L164 89 L178 89 L178 107 L192 107" fill="none" stroke="#596164" strokeWidth="2"/>
+                <path d="M48 35 L192 35 M48 107 L192 107" stroke="#a0a7a7" strokeDasharray="3 3"/>
+                <path d="M48 20 L192 20 M48 16 L48 24 M192 16 L192 24" stroke="#9a6c4d" strokeWidth="1"/>
+                <path d="M48 20 L48 31 M192 20 L192 31" stroke="#9a6c4d" strokeWidth="1"/>
+                <text x="120" y="13" textAnchor="middle">NOMINAL WIDTH {(design.widthInches * 25.4).toFixed(0)} mm</text>
+                <path d="M48 120 L192 120 M48 116 L48 124 M192 116 L192 124" stroke="#9a6c4d"/>
+                <text x="120" y="135" textAnchor="middle">BARREL SECTION · SCHEMATIC</text>
+                <path d="M120 28 L120 112" stroke="#a0a7a7" strokeDasharray="2 3"/>
+              </> : <>
+                <circle cx="120" cy="70" r="53" fill="none" stroke="#596164" strokeWidth="2"/>
+                <circle cx="120" cy="70" r={53 * design.pcdMm / (design.diameterInches * 25.4)} fill="none" stroke="#9a6c4d" strokeWidth="1.4" strokeDasharray="4 3"/>
+                <circle cx="120" cy="70" r={53 * design.centerBoreMm / (design.diameterInches * 25.4)} fill="none" stroke="#687174" strokeWidth="1.6"/>
+                {Array.from({length:design.boltHoleCount},(_,i)=>{const a=(i/design.boltHoleCount)*Math.PI*2-Math.PI/2;const r=53*design.pcdMm/(design.diameterInches*25.4);return <circle key={i} cx={120+Math.cos(a)*r} cy={70+Math.sin(a)*r} r="2.8" fill="#9a6c4d"/>;})}
+                <path d="M67 70 L173 70 M120 17 L120 123" stroke="#a0a7a7" strokeDasharray="2 4"/>
+                <text x="120" y="139" textAnchor="middle">PCD / BORE · SCHEMATIC</text>
+              </>}
+            </svg>
             {view === 'FRONT' || view === '3D' ? <>
               <div className="dimension-row"><span>Ø NOMINAL DIAMETER</span><b>{(design.diameterInches * 25.4).toFixed(1)} mm</b></div>
               <div className="dimension-row"><span>PCD / BOLT CIRCLE</span><b>{design.pcdMm.toFixed(1)} mm</b></div>

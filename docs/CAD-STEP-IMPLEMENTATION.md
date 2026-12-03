@@ -107,3 +107,19 @@ Neither file is a complete wheel. The next gate is to define the physical face/h
 3. Create the hub as a physical B-rep and perform validated spoke-to-hub and spoke-to-barrel unions.
 4. Resolve branch-to-barrel gaps/intersections and verify boolean result solid count and volume.
 5. Add browser runtime tests, STEP round-trip checks, and independent CAD application verification.
+
+
+### Full wheel STEP assembly prototype
+
+- Added `STEP · FULL WHEEL ASSEMBLY` to the editor. The worker builds a named STEP assembly in millimetres from the active design.
+- Assembly components: one stepped barrel B-rep, every current spoke branch patterned at `spokeCount` angular positions, one hub flange with the configured centre bore and bolt pattern, and one mounting pad with the configured centre bore and bolt pattern.
+- The barrel cross-section was corrected. Its inner profile now follows the outer stepped profile at the configured wall thickness, including the recessed drop-centre region. The previous check incorrectly compared the drop-centre radius against the outer-lip inner radius and rejected the default 20-inch design.
+- Barrel, hub, mounting pad and every spoke branch are checked as single-solid B-rep components before assembly export. STEP assembly components receive explicit names and MM units.
+- **Assembly status:** the parts are exported as distinct STEP assembly components; they are not boolean-fused into one monolithic solid. The branch-to-hub and branch-to-barrel intersections are intended as prototype fit-up geometry and still require boolean-union validation, contact inspection and independent CAD round-trip testing.
+- **Dimensional limitation:** radial coordinates are mapped against nominal wheel radius. The face axial datum and spoke thickness use a provisional 100 mm per normalized preview unit mapping. The mounting pad thickness remains a provisional 12 mm. These are prototype assumptions, not approved manufacturing dimensions.
+- The assembly is not a certified J-profile, bead-seat design, structural analysis result, fatigue-validated wheel, or production drawing.
+
+### Deployment packaging
+
+- CI now builds the Vite application, compiles the Pages Functions directory into `dist/_worker.js` with Wrangler Pages Functions build, and uploads the resulting `dist/` directory as a `pages-production` GitHub Actions artifact.
+- The standalone Pages project uses the already-created dedicated D1 binding `DB`. Deployment verification must include both the editor route and `/api/health` / inquiry endpoint; a static-only upload is not considered a completed deployment.

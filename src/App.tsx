@@ -9,6 +9,7 @@ import {
   deleteBranchFromDesign,
   deleteNodeFromDesign,
   splitFiveSpokeDefault,
+  updateNodeHandle,
   updateNodePoint,
   updateNodeWidth,
   validateWheelDesign,
@@ -139,6 +140,11 @@ export default function App() {
                 <input type="range" min="0.15" max="1.05" step="0.005" value={selectedNode.point.y} onChange={(event) => updateSelectedNode('y', Number(event.target.value))}/>
                 <div className="node-axis"><span>LOCAL WIDTH</span><b>{selectedNode.width.toFixed(3)}</b></div>
                 <input type="range" min="0.025" max="0.3" step="0.005" value={selectedNode.width} onChange={(event) => updateSelectedNodeWidth(Number(event.target.value))}/>
+                <div className="node-axis"><span>CURVE HANDLE X</span><b>{(selectedNode.handle?.x ?? 0).toFixed(3)}</b></div>
+                <input type="range" min="-0.3" max="0.3" step="0.005" value={selectedNode.handle?.x ?? 0} onChange={(event) => setDesign((current) => updateNodeHandle(current, selectedNode.id, { x: Number(event.target.value), y: current.nodes.find((node) => node.id === selectedNode.id)?.handle?.y ?? 0 }))}/>
+                <div className="node-axis"><span>CURVE HANDLE Y</span><b>{(selectedNode.handle?.y ?? 0).toFixed(3)}</b></div>
+                <input type="range" min="-0.3" max="0.3" step="0.005" value={selectedNode.handle?.y ?? 0} onChange={(event) => setDesign((current) => updateNodeHandle(current, selectedNode.id, { x: current.nodes.find((node) => node.id === selectedNode.id)?.handle?.x ?? 0, y: Number(event.target.value) }))}/>
+                <button className="handle-reset" onClick={() => setDesign((current) => updateNodeHandle(current, selectedNode.id, undefined))}>RESET AUTO TANGENT</button>
                 <p className="helper">Node coordinates are normalized to the wheel face. Geometry regenerates as values change.</p>
               </>}
             </div>

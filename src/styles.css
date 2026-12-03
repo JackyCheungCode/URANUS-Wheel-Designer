@@ -71,3 +71,8 @@
 .quote-actions button[type=submit]{background:#171a1c;border-color:#171a1c;color:#fff}
 .quote-actions button span{font-size:14px;margin-left:8px}
 @media(max-width:620px){.quote-dialog{padding:21px 18px}.quote-dialog form{grid-template-columns:1fr}.quote-dialog label:nth-child(5),.quote-spec,.quote-disclaimer,.quote-actions{grid-column:auto}.quote-dialog-head h2{font-size:24px}.quote-actions{flex-direction:column-reverse}.quote-actions button{width:100%}}
+
+.quote-success,.quote-error{grid-column:1/-1;padding:10px 12px;font:10px/1.6 'DM Mono',monospace;margin:0}
+.quote-success{background:#e7eee8;color:#315b3e}
+.quote-error{background:#f4e8e5;color:#8a3428}
+.quote-actions button:disabled{opacity:.55;cursor:wait}

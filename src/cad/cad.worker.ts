@@ -75,8 +75,16 @@ workerScope.addEventListener('message', async (event: MessageEvent<CadRequest>) 
         .lineTo([innerRadiusMm, halfWidthMm])
         .close();
       solid = profile.revolve([0, 0, 1], { origin: [0, 0, 0] });
+      const barrelBounds = solid.boundingBox;
+      const barrelSolidCount = solid.solids.length;
+      if (barrelSolidCount !== 1 ||
+          Math.abs(barrelBounds.width - outerRadiusMm * 2) > 0.05 ||
+          Math.abs(barrelBounds.height - outerRadiusMm * 2) > 0.05 ||
+          Math.abs(barrelBounds.depth - halfWidthMm * 2) > 0.05) {
+        throw new Error(`Barrel B-rep validation failed: solids=${barrelSolidCount}, bounds=${barrelBounds.width.toFixed(2)} × ${barrelBounds.height.toFixed(2)} × ${barrelBounds.depth.toFixed(2)} mm.`);
+      }
       fileName = `uranus-${design.id}-barrel-prototype.step`;
-      description = `Parametric barrel B-rep in millimetres: nominal Ø${(outerRadiusMm * 2).toFixed(2)} mm, width ${ (halfWidthMm * 2).toFixed(2)} mm, wall ${wallMm.toFixed(2)} mm. Prototype section only; not a standards-certified J-profile or complete wheel.`;
+      description = `Validated single-solid barrel B-rep: nominal Ø${(outerRadiusMm * 2).toFixed(2)} mm × ${(halfWidthMm * 2).toFixed(2)} mm width; wall ${wallMm.toFixed(2)} mm. Bounds checked to ±0.05 mm. Prototype section only; not a standards-certified J-profile or complete wheel.`;
     } else if (request.type === 'kernel-smoke-test') {
       // Deliberately exports a calibration primitive only. This is not wheel geometry.
       solid = makeBaseBox(10, 10, 10);

@@ -1,4 +1,4 @@
-name: Build and validate (mesh audit type fix)
+name: Build and validate (preview STL export)
 
 on:
   push:

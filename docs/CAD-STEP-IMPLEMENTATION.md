@@ -36,3 +36,23 @@ References:
 ## Known engineering gate
 
 A valid STEP container does not certify wheel strength, fatigue life, material suitability, machining feasibility, vehicle clearance, or road legality. Before any manufacturing release, the CAD model needs engineering review, material/process specifications, tolerance definition, FEA/fatigue validation, and physical fitment verification.
+
+## Kernel integration progress
+
+### Implemented: isolated calibration worker
+
+The application now includes an initial Replicad / OpenCascade.js integration:
+
+- Dependencies are pinned to `replicad@1.2.1` and `replicad-opencascadejs@1.2.1`.
+- `src/cad/cad.worker.ts` initializes the WASM kernel inside a dedicated module worker and caches the initialization promise.
+- `src/cad/cadClient.ts` provides a typed request/response bridge and transfers the STEP bytes back to the main thread.
+- The editor exposes a clearly labelled **CAD KERNEL TEST** action. It exports a 10 × 10 × 10 mm calibration block to STEP. This is a kernel smoke test only; it is not a wheel export.
+- The worker is isolated from the interactive Three.js preview, so kernel startup and solid generation do not run on the UI thread.
+
+### Next implementation gate
+
+Before adding wheel geometry, verify that the production Vite build resolves the package WASM asset and that a browser can initialize the worker and produce a STEP file. Then add a canonical millimetre-based CAD model builder and independent geometry checks. The calibration block must not be presented as evidence that wheel STEP generation is complete.
+
+### Dependency and licensing note
+
+Replicad and its OpenCascade.js package are distributed under LGPL-2.1-only according to their published package metadata. Review the applicable license obligations and distribution model before production release.

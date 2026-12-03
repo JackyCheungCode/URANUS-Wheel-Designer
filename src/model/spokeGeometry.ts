@@ -77,26 +77,26 @@ function createSpokeShape(samples: SpokeSample[]): THREE.Shape {
   return shape;
 }
 
-export function createSpokeGeometries(design: WheelDesign): THREE.ExtrudeGeometry[] {
+export function createSpokeGeometries(design: WheelDesign, widthScale = 1, depth = design.spokeThickness): THREE.ExtrudeGeometry[] {
   return design.branches.flatMap((branch) => {
     const nodes = branch.nodeIds
       .map((id) => design.nodes.find((node) => node.id === id))
       .filter((node): node is SpokeNode => Boolean(node));
-    const samples = sampleBranch(nodes);
+    const samples = sampleBranch(nodes).map((sample) => ({ ...sample, width: sample.width * widthScale }));
     if (samples.length < 2) return [];
 
     const geometry = new THREE.ExtrudeGeometry(createSpokeShape(samples), {
-      depth: design.spokeThickness,
+      depth,
       bevelEnabled: true,
       bevelSegments: 4,
       steps: 1,
-      bevelSize: Math.min(design.edgeRadius, design.spokeThickness * 0.24),
-      bevelThickness: Math.min(design.edgeRadius, design.spokeThickness * 0.24),
+      bevelSize: Math.min(design.edgeRadius, depth * 0.2),
+      bevelThickness: Math.min(design.edgeRadius, depth * 0.2),
       curveSegments: 10,
     });
     // Center the extruded section around the wheel-face datum so front and back
     // bevels remain balanced as spoke thickness changes.
-    geometry.translate(0, 0, design.faceDepth * 0.1 - design.spokeThickness / 2);
+    geometry.translate(0, 0, design.faceDepth * 0.1 - depth / 2);
     geometry.computeVertexNormals();
     return [geometry];
   });
@@ -244,5 +244,21 @@ export function createHubFlangeGeometry(design: WheelDesign): THREE.CylinderGeom
     design.hubRadius * 1.12,
     design.faceDepth * 0.105,
     80,
+  );
+}
+
+export function createRearRibGeometries(design: WheelDesign): THREE.ExtrudeGeometry[] {
+  return createSpokeGeometries(design, design.rearRibWidth, 0.026).map((geometry) => {
+    geometry.translate(0, 0, -design.spokeThickness / 2 - design.rearReliefDepth);
+    return geometry;
+  });
+}
+
+export function createRearHubGeometry(design: WheelDesign): THREE.CylinderGeometry {
+  return new THREE.CylinderGeometry(
+    design.hubRadius * 0.88,
+    design.hubRadius * 0.88,
+    0.035,
+    64,
   );
 }

@@ -4,7 +4,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import ParametricWheel from './viewport/ParametricWheel';
 import { analyzeSpokeGeometry, analyzeStructuralIntegration, analyzeGeneratedPreviewMeshes, getBrakeClearanceMm } from './model/spokeGeometry';
 import { createPreviewStlBlob } from './model/wheelExport';
-import { runCadKernelSmokeTest, runWheelInterfaceStep } from './cad/cadClient';
+import { runCadKernelSmokeTest, runWheelInterfaceStep, runWheelBarrelStep } from './cad/cadClient';
 import {
   addBranchToDesign,
   addNodeToBranch,
@@ -38,6 +38,8 @@ export default function App() {
   const [cadTestStatus, setCadTestStatus] = useState('');
   const [cadInterfaceBusy, setCadInterfaceBusy] = useState(false);
   const [cadInterfaceStatus, setCadInterfaceStatus] = useState('');
+  const [cadBarrelBusy, setCadBarrelBusy] = useState(false);
+  const [cadBarrelStatus, setCadBarrelStatus] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [companyName, setCompanyName] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
@@ -224,6 +226,29 @@ export default function App() {
       setCadInterfaceStatus(error instanceof Error ? error.message : 'Mounting-interface STEP export failed.');
     } finally {
       setCadInterfaceBusy(false);
+    }
+  };
+
+
+  const exportWheelBarrelStep = async () => {
+    if (cadBarrelBusy) return;
+    setCadBarrelBusy(true);
+    setCadBarrelStatus('Building revolved barrel B-rep in millimetres…');
+    try {
+      const result = await runWheelBarrelStep(design);
+      const url = URL.createObjectURL(result.blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = result.fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setCadBarrelStatus(result.description);
+    } catch (error) {
+      setCadBarrelStatus(error instanceof Error ? error.message : 'Barrel STEP export failed.');
+    } finally {
+      setCadBarrelBusy(false);
     }
   };
 
@@ -497,6 +522,7 @@ export default function App() {
             <button onClick={exportEngineeringReport}>REPORT</button>\n            <button onClick={exportPreviewStl}>STL · WHEEL ONLY</button>
             <button onClick={runCadCalibration} disabled={cadTestBusy}>{cadTestBusy ? 'CAD KERNEL LOADING…' : 'CAD KERNEL TEST'}</button>
             <button onClick={exportWheelInterfaceStep} disabled={cadInterfaceBusy}>{cadInterfaceBusy ? 'BUILDING INTERFACE…' : 'STEP · MOUNTING INTERFACE'}</button>
+            <button onClick={exportWheelBarrelStep} disabled={cadBarrelBusy}>{cadBarrelBusy ? 'BUILDING BARREL…' : 'STEP · BARREL PROTOTYPE'}</button>
             <label><input type="checkbox" checked={showBarrel} onChange={(event) => setShowBarrel(event.target.checked)}/> BARREL</label>
             <label><input type="checkbox" checked={showFace} onChange={(event) => setShowFace(event.target.checked)}/> FACE</label>
             <label><input type="checkbox" checked={showRear} onChange={(event) => setShowRear(event.target.checked)}/> REAR</label>
@@ -504,6 +530,7 @@ export default function App() {
           </div>
           {cadTestStatus && <div className="cad-kernel-status" role="status">{cadTestStatus}</div>}
           {cadInterfaceStatus && <div className="cad-kernel-status" role="status">{cadInterfaceStatus}</div>}
+          {cadBarrelStatus && <div className="cad-kernel-status" role="status">{cadBarrelStatus}</div>}
           <div className="viewport-bottom"><span>DRAG TO ROTATE</span><span>SCROLL TO ZOOM</span><span>MODEL / SPLIT-5 · SECTION INSPECTION</span></div>
           {showDimensions && <aside className="dimension-panel" aria-label="Engineering dimensions">
             <div className="dimension-panel-heading"><span>ENGINEERING INSPECTION</span><b>{view} VIEW</b></div>

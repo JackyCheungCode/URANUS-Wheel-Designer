@@ -1,5 +1,7 @@
+import type { WheelDesign } from '../model/wheelSchema';
+
 type CadWorkerResponse =
-  | { id: string; ok: true; fileName: string; mimeType: string; bytes: ArrayBuffer }
+  | { id: string; ok: true; fileName: string; mimeType: string; bytes: ArrayBuffer; description?: string }
   | { id: string; ok: false; error: string };
 
 type PendingRequest = {
@@ -46,6 +48,29 @@ export function runCadKernelSmokeTest(): Promise<{ fileName: string; mimeType: s
     });
     try {
       getWorker().postMessage({ id, type: 'kernel-smoke-test' });
+    } catch (error) {
+      pending.delete(id);
+      reject(error instanceof Error ? error : new Error('Unable to start CAD worker.'));
+    }
+  });
+}
+
+
+/** Builds and exports the exact millimetre-based mounting interface only. */
+export function runWheelInterfaceStep(design: WheelDesign): Promise<{ fileName: string; mimeType: string; blob: Blob; description: string }> {
+  const id = `cad-interface-${Date.now()}-${++requestSequence}`;
+  return new Promise((resolve, reject) => {
+    pending.set(id, {
+      resolve: (response) => resolve({
+        fileName: response.fileName,
+        mimeType: response.mimeType,
+        blob: new Blob([response.bytes], { type: response.mimeType }),
+        description: response.description ?? 'Mounting interface STEP exported.',
+      }),
+      reject,
+    });
+    try {
+      getWorker().postMessage({ id, type: 'wheel-interface-step', design });
     } catch (error) {
       pending.delete(id);
       reject(error instanceof Error ? error : new Error('Unable to start CAD worker.'));

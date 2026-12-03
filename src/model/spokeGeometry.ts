@@ -265,10 +265,11 @@ export function createRearHubGeometry(design: WheelDesign): THREE.CylinderGeomet
 
 export function createMountingPadGeometry(design: WheelDesign): THREE.ExtrudeGeometry {
   const wheelDiameterMm = design.diameterInches * 25.4;
-  const scale = design.outerRadius / wheelDiameterMm;
-  const pcdRadius = design.pcdMm * scale / 2;
-  const centerBoreRadius = design.centerBoreMm * scale / 2;
-  const boltRadius = design.boltHoleDiameterMm * scale / 2;
+  const radialScale = (design.outerRadius * 2) / wheelDiameterMm;
+  const axialScale = 0.34 / wheelDiameterMm;
+  const pcdRadius = design.pcdMm * radialScale / 2;
+  const centerBoreRadius = design.centerBoreMm * radialScale / 2;
+  const boltRadius = design.boltHoleDiameterMm * radialScale / 2;
   const shape = new THREE.Shape();
   shape.absarc(0, 0, design.mountingPadRadius, 0, Math.PI * 2, false);
 
@@ -291,16 +292,18 @@ export function createMountingPadGeometry(design: WheelDesign): THREE.ExtrudeGeo
     bevelThickness: 0.003,
     curveSegments: 48,
   });
-  geometry.translate(0, 0, -design.faceDepth * 0.1 - design.mountingPadDepth - design.rearReliefDepth * 0.25 + design.offsetMm * scale / 1);
+  geometry.translate(0, 0, -design.faceDepth * 0.1 - design.mountingPadDepth - design.rearReliefDepth * 0.25 + design.offsetMm * axialScale);
   geometry.computeVertexNormals();
   return geometry;
 }
 
 export function createBoltSeatGeometries(design: WheelDesign): THREE.LatheGeometry[] {
-  const scale = design.outerRadius / (design.diameterInches * 25.4);
-  const pitchRadius = design.pcdMm * scale / 2;
-  const holeRadius = design.boltHoleDiameterMm * scale / 2;
-  const seatDepth = design.boltSeatDepth * scale;
+  const wheelDiameterMm = design.diameterInches * 25.4;
+  const radialScale = (design.outerRadius * 2) / wheelDiameterMm;
+  const axialScale = 0.34 / wheelDiameterMm;
+  const pitchRadius = design.pcdMm * radialScale / 2;
+  const holeRadius = design.boltHoleDiameterMm * radialScale / 2;
+  const seatDepth = design.boltSeatDepth;
   const seatOuter = holeRadius + seatDepth * 1.65;
   const padBackZ = -design.faceDepth * 0.1 - design.mountingPadDepth - design.rearReliefDepth * 0.25;
   return Array.from({ length: design.boltHoleCount }, (_, index) => {
@@ -323,18 +326,20 @@ export function createBoltSeatGeometries(design: WheelDesign): THREE.LatheGeomet
     const geometry = new THREE.LatheGeometry(profile, 40);
     geometry.rotateX(Math.PI / 2);
     const angle = (index / design.boltHoleCount) * Math.PI * 2;
-    geometry.translate(Math.cos(angle) * pitchRadius, Math.sin(angle) * pitchRadius, padBackZ + 0.0005 + design.offsetMm * scale);
+    geometry.translate(Math.cos(angle) * pitchRadius, Math.sin(angle) * pitchRadius, padBackZ + 0.0005 + design.offsetMm * axialScale);
     geometry.computeVertexNormals();
     return geometry;
   });
 }
 
 export function createCenterBoreChamferGeometry(design: WheelDesign): THREE.TorusGeometry {
-  const scale = design.outerRadius / (design.diameterInches * 25.4);
-  const boreRadius = design.centerBoreMm * scale / 2;
-  const chamferRadius = design.centerBoreChamferMm * scale;
+  const wheelDiameterMm = design.diameterInches * 25.4;
+  const radialScale = (design.outerRadius * 2) / wheelDiameterMm;
+  const axialScale = 0.34 / wheelDiameterMm;
+  const boreRadius = design.centerBoreMm * radialScale / 2;
+  const chamferRadius = design.centerBoreChamferMm * radialScale;
   const geometry = new THREE.TorusGeometry(boreRadius + chamferRadius * 0.28, Math.max(0.0015, chamferRadius * 0.18), 10, 64);
-  geometry.translate(0, 0, -design.faceDepth * 0.1 - design.mountingPadDepth - design.rearReliefDepth * 0.25 + 0.001 + design.offsetMm * scale);
+  geometry.translate(0, 0, -design.faceDepth * 0.1 - design.mountingPadDepth - design.rearReliefDepth * 0.25 + 0.001 + design.offsetMm * axialScale);
   return geometry;
 }
 
@@ -450,7 +455,7 @@ export function analyzeStructuralIntegration(design: WheelDesign): GeometryIssue
     }
   }
 
-  const scale = design.outerRadius / (design.diameterInches * 25.4);
+  const scale = (design.outerRadius * 2) / (design.diameterInches * 25.4);
   const pcdRadius = design.pcdMm * scale / 2;
   const boltRadius = design.boltHoleDiameterMm * scale / 2;
   if (pcdRadius + boltRadius > design.mountingPadRadius) {

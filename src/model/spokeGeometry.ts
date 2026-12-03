@@ -112,7 +112,7 @@ export function createInnerLipGeometry(design: WheelDesign): THREE.TorusGeometry
 
 export type GeometryIssue = {
   branchId: string;
-  code: 'BOUNDARY_SELF_INTERSECTION' | 'TIGHT_CURVATURE' | 'WIDTH_DISCONTINUITY';
+  code: 'BOUNDARY_SELF_INTERSECTION' | 'TIGHT_CURVATURE' | 'WIDTH_DISCONTINUITY' | 'DUPLICATE_BRANCH' | 'MISSING_NODE_REFERENCE' | 'SHORT_BRANCH' | 'INVALID_HUB_CONNECTION' | 'INVALID_RIM_CONNECTION' | 'RIM_CONNECTION_GAP' | 'BARREL_INTERFERENCE' | 'ORPHAN_NODE' | 'BOLT_CIRCLE_OUTSIDE_PAD' | 'BORE_EXCEEDS_PAD';
   severity: 'warning' | 'error';
   message: string;
 };

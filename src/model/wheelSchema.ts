@@ -38,6 +38,11 @@ export type WheelDesign = {
   brakeDiscThicknessMm: number;
   caliperRadialDepthMm: number;
   caliperAxialWidthMm: number;
+  outerLipDepthMm: number;
+  innerLipDepthMm: number;
+  dropCenterWidthMm: number;
+  dropCenterDepthMm: number;
+  barrelWallThicknessMm: number;
   outerRadius: number;
   innerRadius: number;
   hubRadius: number;
@@ -72,6 +77,11 @@ export const splitFiveSpokeDefault: WheelDesign = {
   brakeDiscThicknessMm: 28,
   caliperRadialDepthMm: 65,
   caliperAxialWidthMm: 42,
+  outerLipDepthMm: 18,
+  innerLipDepthMm: 16,
+  dropCenterWidthMm: 72,
+  dropCenterDepthMm: 22,
+  barrelWallThicknessMm: 5,
   outerRadius: 1,
   innerRadius: 0.48,
   hubRadius: 0.22,
@@ -114,6 +124,11 @@ export function clampDesign(design: WheelDesign): WheelDesign {
     brakeDiscThicknessMm: Math.min(45, Math.max(18, design.brakeDiscThicknessMm)),
     caliperRadialDepthMm: Math.min(100, Math.max(40, design.caliperRadialDepthMm)),
     caliperAxialWidthMm: Math.min(65, Math.max(25, design.caliperAxialWidthMm)),
+    outerLipDepthMm: Math.min(28, Math.max(10, design.outerLipDepthMm)),
+    innerLipDepthMm: Math.min(28, Math.max(10, design.innerLipDepthMm)),
+    dropCenterWidthMm: Math.min(110, Math.max(35, design.dropCenterWidthMm)),
+    dropCenterDepthMm: Math.min(35, Math.max(10, design.dropCenterDepthMm)),
+    barrelWallThicknessMm: Math.min(8, Math.max(3, design.barrelWallThicknessMm)),
     outerRadius: Math.min(1.2, Math.max(0.8, design.outerRadius)),
     innerRadius: Math.min(0.7, Math.max(0.3, design.innerRadius)),
     hubRadius: Math.min(0.32, Math.max(0.14, design.hubRadius)),
@@ -143,6 +158,11 @@ export function validateWheelDesign(design: WheelDesign): string[] {
   if (!Number.isFinite(design.brakeDiscThicknessMm) || design.brakeDiscThicknessMm < 18 || design.brakeDiscThicknessMm > 45) errors.push('Brake disc thickness is outside the preview range');
   if (!Number.isFinite(design.caliperRadialDepthMm) || design.caliperRadialDepthMm < 40 || design.caliperRadialDepthMm > 100) errors.push('Caliper radial depth is outside the preview range');
   if (!Number.isFinite(design.caliperAxialWidthMm) || design.caliperAxialWidthMm < 25 || design.caliperAxialWidthMm > 65) errors.push('Caliper axial width is outside the preview range');
+  if (!Number.isFinite(design.outerLipDepthMm) || design.outerLipDepthMm < 10 || design.outerLipDepthMm > 28) errors.push('Outer lip depth is outside the preview range');
+  if (!Number.isFinite(design.innerLipDepthMm) || design.innerLipDepthMm < 10 || design.innerLipDepthMm > 28) errors.push('Inner lip depth is outside the preview range');
+  if (!Number.isFinite(design.dropCenterWidthMm) || design.dropCenterWidthMm < 35 || design.dropCenterWidthMm > 110) errors.push('Drop center width is outside the preview range');
+  if (!Number.isFinite(design.dropCenterDepthMm) || design.dropCenterDepthMm < 10 || design.dropCenterDepthMm > 35) errors.push('Drop center depth is outside the preview range');
+  if (!Number.isFinite(design.barrelWallThicknessMm) || design.barrelWallThicknessMm < 3 || design.barrelWallThicknessMm > 8) errors.push('Barrel wall thickness is outside the preview range');
   if (!Number.isFinite(design.mountingPadDepth) || design.mountingPadDepth < 0.025 || design.mountingPadDepth > 0.09) errors.push('Mounting pad depth is outside the preview range');
 
   for (const node of design.nodes) {

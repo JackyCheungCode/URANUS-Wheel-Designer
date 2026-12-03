@@ -262,3 +262,36 @@ export function createRearHubGeometry(design: WheelDesign): THREE.CylinderGeomet
     64,
   );
 }
+
+export function createMountingPadGeometry(design: WheelDesign): THREE.ExtrudeGeometry {
+  const wheelDiameterMm = design.diameterInches * 25.4;
+  const scale = design.outerRadius / wheelDiameterMm;
+  const pcdRadius = design.pcdMm * scale / 2;
+  const centerBoreRadius = design.centerBoreMm * scale / 2;
+  const boltRadius = design.boltHoleDiameterMm * scale / 2;
+  const shape = new THREE.Shape();
+  shape.absarc(0, 0, design.mountingPadRadius, 0, Math.PI * 2, false);
+
+  const centerHole = new THREE.Path();
+  centerHole.absarc(0, 0, centerBoreRadius, 0, Math.PI * 2, true);
+  shape.holes.push(centerHole);
+
+  for (let index = 0; index < design.boltHoleCount; index += 1) {
+    const angle = (index / design.boltHoleCount) * Math.PI * 2;
+    const hole = new THREE.Path();
+    hole.absarc(Math.cos(angle) * pcdRadius, Math.sin(angle) * pcdRadius, boltRadius, 0, Math.PI * 2, true);
+    shape.holes.push(hole);
+  }
+
+  const geometry = new THREE.ExtrudeGeometry(shape, {
+    depth: design.mountingPadDepth,
+    bevelEnabled: true,
+    bevelSegments: 2,
+    bevelSize: 0.003,
+    bevelThickness: 0.003,
+    curveSegments: 48,
+  });
+  geometry.translate(0, 0, -design.faceDepth * 0.1 - design.mountingPadDepth - design.rearReliefDepth * 0.25);
+  geometry.computeVertexNormals();
+  return geometry;
+}

@@ -1,4 +1,4 @@
-name: Build and validate (preview STL export)
+name: Build and validate (customer inquiry flow)
 
 on:
   push:

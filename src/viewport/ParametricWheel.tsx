@@ -25,9 +25,9 @@ export default function ParametricWheel({ design, selectedNodeId, onNodeMove }: 
   const spokeGeometries = useMemo(() => createSpokeGeometries(design), [design]);
   const rearRibs = useMemo(() => createRearRibGeometries(design), [design]);
   const rearHub = useMemo(() => createRearHubGeometry(design), [design.hubRadius]);
-  const mountingPad = useMemo(() => createMountingPadGeometry(design), [design.pcdMm, design.centerBoreMm, design.boltHoleCount, design.boltHoleDiameterMm, design.mountingPadRadius, design.mountingPadDepth, design.diameterInches, design.outerRadius, design.faceDepth, design.rearReliefDepth]);
-  const boltSeats = useMemo(() => createBoltSeatGeometries(design), [design.pcdMm, design.boltHoleCount, design.boltHoleDiameterMm, design.boltSeatType, design.boltSeatDepth, design.diameterInches, design.outerRadius, design.mountingPadDepth, design.faceDepth, design.rearReliefDepth]);
-  const boreChamfer = useMemo(() => createCenterBoreChamferGeometry(design), [design.centerBoreMm, design.centerBoreChamferMm, design.diameterInches, design.outerRadius, design.mountingPadDepth, design.faceDepth, design.rearReliefDepth]);
+  const mountingPad = useMemo(() => createMountingPadGeometry(design), [design.pcdMm, design.centerBoreMm, design.boltHoleCount, design.boltHoleDiameterMm, design.mountingPadRadius, design.mountingPadDepth, design.diameterInches, design.outerRadius, design.faceDepth, design.rearReliefDepth, design.offsetMm]);
+  const boltSeats = useMemo(() => createBoltSeatGeometries(design), [design.pcdMm, design.boltHoleCount, design.boltHoleDiameterMm, design.boltSeatType, design.boltSeatDepth, design.diameterInches, design.outerRadius, design.mountingPadDepth, design.faceDepth, design.rearReliefDepth, design.offsetMm]);
+  const boreChamfer = useMemo(() => createCenterBoreChamferGeometry(design), [design.centerBoreMm, design.centerBoreChamferMm, design.diameterInches, design.outerRadius, design.mountingPadDepth, design.faceDepth, design.rearReliefDepth, design.offsetMm]);
   const rimGeometry = useMemo(() => createWheelRimGeometry(design), [design.outerRadius]);
   const lipGeometry = useMemo(() => createInnerLipGeometry(design), [design.innerRadius, design.outerRadius]);
   const junctions = useMemo(() => createSpokeJunctions(design), [design]);
@@ -72,7 +72,7 @@ export default function ParametricWheel({ design, selectedNodeId, onNodeMove }: 
   return (
     <group rotation={[Math.PI / 2, 0, 0]}>
       <mesh material={barrel} castShadow receiveShadow>
-        <cylinderGeometry args={[design.outerRadius * 0.96, design.outerRadius * 0.96, design.barrelDepth, 128, 1, true]} />
+        <cylinderGeometry args={[design.outerRadius * 0.96, design.outerRadius * 0.96, (design.widthInches / design.diameterInches) * 0.34, 128, 1, true]} />
       </mesh>
       <mesh geometry={rimGeometry} material={metal} castShadow />
       <mesh geometry={lipGeometry} material={metal} castShadow />

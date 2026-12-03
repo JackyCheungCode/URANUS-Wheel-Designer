@@ -160,7 +160,7 @@ export default function App() {
       ['Brake disc', `${design.brakeDiscDiameterMm} × ${design.brakeDiscThicknessMm} mm`],
       ['Estimated radial brake clearance', `${getBrakeClearanceMm(design).toFixed(1)} mm (simplified)`],
     ];
-    const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char] ?? char);
+    const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<string, string>)[char] ?? char);
     const table = rows.map(([label, value]) => `<tr><th>${escapeHtml(label)}</th><td>${escapeHtml(value)}</td></tr>`).join('');
     const issues = [...geometryErrors, ...geometryIssues.map((issue) => `${issue.severity.toUpperCase()}: ${issue.message}`)];
     const html = `<!doctype html><html><head><meta charset="utf-8"><title>URANUS Engineering Report</title><style>

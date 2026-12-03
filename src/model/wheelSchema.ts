@@ -71,7 +71,13 @@ export function updateNodePoint(
     ...design,
     nodes: design.nodes.map((node) =>
       node.id === nodeId
-        ? { ...node, point: { x: point.x, y: point.y } }
+        ? {
+            ...node,
+            point: {
+              x: Math.min(0.35, Math.max(-0.35, point.x)),
+              y: Math.min(1.05, Math.max(0.15, point.y)),
+            },
+          }
         : node,
     ),
   };
